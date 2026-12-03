@@ -261,7 +261,9 @@ function takeTurn(raw: string, turns: string[]): void {
       .map((b) => b.text)
       .join(' ');
   }
-  txt = txt.replace(/\s+/g, ' ').trim();
+  // Image attachments can precede the user's request in a text entry. Strip only
+  // their envelope, keeping the actual request that follows.
+  txt = txt.replace(/<image\b[^>]*>[\s\S]*?<\/image>/gi, '').replace(/\s+/g, ' ').trim();
   const request = txt.match(/<USER_REQUEST>\s*([\s\S]*?)\s*<\/USER_REQUEST>/i);
   if (request) txt = request[1].replace(/\s+/g, ' ').trim();
   const query = txt.match(/<user_query>\s*([\s\S]*?)\s*<\/user_query>/i);
@@ -273,7 +275,7 @@ function takeTurn(raw: string, turns: string[]): void {
     !txt ||
     txt.startsWith('<') ||
     txt.startsWith('Caveat:') ||
-    /^#\s+(?:AGENTS\.md|CLAUDE\.md)\s+instructions\s+for\b/i.test(txt)
+    /^#\s+(?:AGENTS\.md|CLAUDE\.md)\s+instructions(?:\s+for\b|\s|$)/i.test(txt)
   ) return;
   turns.push(`${who === 'user' ? 'User' : 'Assistant'}: ${txt.slice(0, 600)}`);
 }
@@ -359,8 +361,7 @@ export async function generateRecap(id: string, opts: RecapOptions = {}): Promis
         const result = await generateWithFallback(`${PROMPT}\n\nCONVERSATION:\n${convo}`, opts);
         return result ? { ...result, source: 'codex', codexSessionId: thread.id } : null;
       }
-      opts.onDiagnostic?.('Codex conversation has no message text yet');
-      return null;
+      opts.onDiagnostic?.('Codex history has no usable message text yet; checking exact legacy transcript');
     } catch {
       opts.onDiagnostic?.('Codex history API unavailable; checking legacy transcript');
     }

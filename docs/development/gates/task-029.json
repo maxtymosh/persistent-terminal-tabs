@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "task": "TASK-029",
+  "scope": "Codex recap recovery and project-only idle status; qualified local desktop 1.5.8",
+  "reviewer": "Codex owning-session self-review for Max Tymoshyn",
+  "verdict": "Ship",
+  "baseRevision": "11551f90438610c90de6fb2249244d1ccbd1bc8c",
+  "sourceSha256": "39f057722d58abb88e388f0e57e91cf9ec4e41c8d37cd5a1d5ec853e6df11efd",
+  "checks": {
+    "review": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/codex-recap-status-verification.md",
+        "sha256": "fad5f410751ccb0f7041d1c358dd3678fe1af1353a90d13fc9f055781a6221e8"
+      }
+    },
+    "tests": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/codex-recap-status-verification.md",
+        "sha256": "fad5f410751ccb0f7041d1c358dd3678fe1af1353a90d13fc9f055781a6221e8"
+      }
+    },
+    "behavior": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/codex-recap-status-verification.md",
+        "sha256": "fad5f410751ccb0f7041d1c358dd3678fe1af1353a90d13fc9f055781a6221e8"
+      }
+    },
+    "dependencyAudit": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/codex-recap-status-verification.md",
+        "sha256": "fad5f410751ccb0f7041d1c358dd3678fe1af1353a90d13fc9f055781a6221e8"
+      }
+    },
+    "maps": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/codex-recap-status-verification.md",
+        "sha256": "fad5f410751ccb0f7041d1c358dd3678fe1af1353a90d13fc9f055781a6221e8"
+      }
+    },
+    "ownership": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/codex-recap-status-verification.md",
+        "sha256": "fad5f410751ccb0f7041d1c358dd3678fe1af1353a90d13fc9f055781a6221e8"
+      }
+    },
+    "acceptance": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/codex-recap-status-verification.md",
+        "sha256": "fad5f410751ccb0f7041d1c358dd3678fe1af1353a90d13fc9f055781a6221e8"
+      }
+    }
+  },
+  "releaseVerdict": "Ship",
+  "nativeQA": {
+    "status": "pass",
+    "evidence": {
+      "path": "docs/development/codex-recap-status-verification.md",
+      "sha256": "fad5f410751ccb0f7041d1c358dd3678fe1af1353a90d13fc9f055781a6221e8"
+    }
+  },
+  "releaseEvidence": {
+    "path": "docs/development/codex-recap-status-verification.md",
+    "sha256": "fad5f410751ccb0f7041d1c358dd3678fe1af1353a90d13fc9f055781a6221e8"
+  }
+}

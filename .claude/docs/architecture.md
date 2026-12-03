@@ -88,3 +88,9 @@
 The live 1.5.3 report reopened TASK-024: startup, manual diagnostics and automatic suspend scans still invoked sync snapshots, and process evidence sometimes disappeared under the two-second deadline. All extension status consumers now await the shared asynchronous snapshot; diagnostic dumps reuse it, client adoption is async and Codex history no longer gates the first panel. Legacy open-file discovery runs only for explicit recap, not automatic startup/ticks. The exported synchronous snapshot/client helpers remain for external diagnostics/tests, with no extension status caller.
 
 Async probes allow 8 seconds and record stage, code, killed flag and elapsed time on failure, never conversation text. Confirmed no-server results can clear liveness; transport errors retain last observed attachment but clear work to unknown, and automatic cleanup skips those stale snapshots. Successful reads still recompute native ownership/state and process birth from fresh evidence. No timer-based blue retention.
+
+## 1.5.8 — Codex project titles and recap recovery
+
+Both synchronous diagnostic and asynchronous status snapshots now include the pane's current directory. A verified foreground Codex with a nonempty title equal to that directory's basename is idle; older thread/project titles, working and approval titles retain their existing precedence. No extra polling child or title-only process fallback is added.
+
+An empty paginated message sample triggers `thread/read(includeTurns: true)` for the same exact ID/profile before exact-file legacy recovery. Neither read resumes a thread or starts a turn. Recap condensation strips image envelopes while preserving adjacent user text and rejects injected AGENTS/CLAUDE instruction headers with or without a “for” suffix. A truly empty history cannot produce an invented recap. Evidence: [verification](../../docs/development/codex-recap-status-verification.md).

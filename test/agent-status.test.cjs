@@ -77,3 +77,17 @@ test('Codex clears busy to native idle and recognizes both approval blink phases
  for(const title of ['', 'shell title', 'Starting | project', '● task | project'])assert.equal(get(title),'unknown');
  assert.equal(resolveAgentStatus({agent:'codex',title:'task | project'}).state,'unknown');
 });
+
+test('Codex project-only default titles are idle only for the observed pane directory',()=>{
+ const get=(title,cwd='/work/Work Root')=>resolveAgentStatus({agent:'codex',title,cwd,owner}).state;
+ assert.equal(get('Work Root'),'idle');
+ assert.equal(get('⠋ Work Root'),'working');
+ assert.equal(get('[ ! ] Action Required | Work Root'),'waiting');
+ assert.equal(get('[ . ] Action Required | Work Root'),'waiting');
+ assert.equal(get('.claude','/work/project/.claude'),'idle');
+ assert.equal(get('Unrelated title'),'unknown');
+ assert.equal(get(''),'unknown');
+ assert.equal(get('','/'),'unknown');
+ assert.equal(get('Starting | Work Root'),'unknown');
+ assert.equal(resolveAgentStatus({agent:'codex',title:'Work Root',cwd:'/work/Work Root'}).state,'unknown');
+});

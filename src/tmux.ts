@@ -376,7 +376,7 @@ export function listSessions(): TmuxSessionInfo[] {
   // underscore-joined blob, split() never split, and every id became "1df558b7_0_3355_zsh_…" (the all-grey-dots
   // bug: has(id) false for every saved tab). A printable separator survives any locale; the UTF-8 env is belt
   // and suspenders so #{pane_current_command} etc. are never sanitized either.
-  const FMT = '#{session_name}|#{session_attached}|#{pane_pid}|#{pane_current_command}|#{session_activity}|#{pane_tty}|#{pane_title}';
+  const FMT = '#{session_name}|#{session_attached}|#{pane_pid}|#{pane_current_command}|#{session_activity}|#{pane_tty}|#{pane_current_path}|#{pane_title}';
   const ENV = { ...process.env, LANG: process.env.LANG || 'en_US.UTF-8' };
   const probe = (sock: string[]): string | null => {
     try { return cp.execFileSync(tmux, [...sock, 'list-sessions', '-F', FMT], { encoding: 'utf8', env: ENV }); }
@@ -412,7 +412,7 @@ export async function listSessionsAsync(report: (message: string) => void = () =
         resolve({ output: error ? null : stdout, absent: !!error && !error.killed && /no server running|error connecting|failed to connect/i.test(stderr ?? '') });
       });
   });
-  const format = '#{session_name}|#{session_attached}|#{pane_pid}|#{pane_current_command}|#{session_activity}|#{pane_tty}|#{pane_title}';
+  const format = '#{session_name}|#{session_attached}|#{pane_pid}|#{pane_current_command}|#{session_activity}|#{pane_tty}|#{pane_current_path}|#{pane_title}';
   const env = { ...process.env, LANG: process.env.LANG || 'en_US.UTF-8' };
   let result = await run(tmux, [...socketArgs(), 'list-sessions', '-F', format], env);
   if (result.output === null || result.output.trim() === '') {
@@ -449,11 +449,11 @@ function sessionSnapshot(raw: string, processes: Map<string, PaneProcess>): Tmux
   const out: TmuxSessionInfo[] = [];
   for (const line of raw.split('\n')) {
     if (!line.startsWith('tt-')) continue;
-    const [name, attached, pid, command, activity, tty, ...title] = line.split('|');
+    const [name, attached, pid, command, activity, tty, cwd, ...title] = line.split('|');
     const agent = foregroundAgentDetails(pid, tty ?? '', processes, kids, process => readStatusRecord(process, name)?.application);
     const record = agent && readStatusRecord(agent.process, name);
     const nativeStatus = agent?.name === 'claude' ? claudeStatus(agent.process, name) : undefined;
-    const status = resolveAgentStatus({ agent: agent?.name, owner: agent?.process, title: title.join('|'), claude: nativeStatus,
+    const status = resolveAgentStatus({ agent: agent?.name, owner: agent?.process, cwd, title: title.join('|'), claude: nativeStatus,
       reported: record?.application === agent?.name && record ? { state: record.state, source: `${record.application}-bridge` } : undefined });
     out.push({
       id: name.slice(3),
