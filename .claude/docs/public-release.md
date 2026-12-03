@@ -2,9 +2,11 @@
 
 Owner: Max Tymoshyn. Explicit user choice: transfer the existing repository to maxtymosh, without creating another public repository.
 
-## 1.5.8 — qualified December 2, 2026
+## 1.5.8 — published December 2, 2026
 
-Max requested updating the public version after the local repair. Release includes PR #9's Codex naming recovery and project-only idle indicators; [complete inventory and qualification](../../docs/development/public-158-verification.md). All 19 runtime modules match the native-qualified installed build. Public download instructions and bundle now target 1.5.8. Publication and anonymous read-back follow guarded integration. Marketplace authentication and desktop loaded-version confirmation remain separate.
+- Max requested updating the public version after the local repair. Includes PR #9's Codex naming recovery and project-only idle indicators; [complete inventory and qualification](../../docs/development/public-158-verification.md).
+- Published [GitHub release 1.5.8](https://github.com/maxtymosh/persistent-terminal-tabs/releases/tag/v1.5.8) at 2026-12-03T02:45:21Z, targeting `872836388b76474d1a956d6273c591cf1a90643b` after PR #10 and required Quality runs 47021903392/47022085609 passed. All four assets downloaded anonymously, matched local frozen bytes and API digests, and passed outer/nested checksum and nested VSIX verification.
+- Public VSIX SHA-256: `fc5ee9bc9ff726c54361d626613841a69651b3f6c306735f72072c124ea4733c`. All 19 runtime modules and manifest match the native-qualified installed 1.5.8; only bundled README download references differ. No repeat desktop installation or session restart. Local activation confirmation and Marketplace publisher authentication remain separate.
 
 ## 1.5.7 — published November 11, 2026
 
