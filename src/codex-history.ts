@@ -124,8 +124,16 @@ export async function codexConversation(id: string, home?: string): Promise<{ th
       if (recent.filter(x => ['userMessage', 'agentMessage'].includes(x.item.type)).length >= 16 || !page.nextCursor) break;
       cursor = page.nextCursor;
     }
+    let entries = [...first.data, ...recent.reverse()];
+    // A just-created/legacy thread may have no paginated items yet. Query the same
+    // exact thread through the supported read surface; never resume it or guess by cwd.
+    if (!entries.some(({ item }) => item.type === 'userMessage' || item.type === 'agentMessage')) {
+      const full = await reader.request<{ thread: CodexThread & { turns?: Array<{ items: ItemEntry['item'][] }> } }>(
+        'thread/read', { threadId: id, includeTurns: true });
+      entries = (full.thread.turns ?? []).flatMap(turn => turn.items.map(item => ({ item })));
+    }
     const seen = new Set<string>();
-    const messages = [...first.data, ...recent.reverse()].flatMap(({ item }) => {
+    const messages = entries.flatMap(({ item }) => {
       if (seen.has(item.id)) return []; seen.add(item.id);
       if (item.type === 'agentMessage') return [{ role: 'assistant', text: item.text ?? '' }];
       if (item.type === 'userMessage') return [{ role: 'user', text: (item.content ?? []).filter(x => x.type === 'text').map(x => x.text ?? '').join(' ') }];

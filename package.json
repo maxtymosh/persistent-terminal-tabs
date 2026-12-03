@@ -2,7 +2,7 @@
   "name": "persistent-terminal-tabs",
   "displayName": "Persistent Terminal Tabs",
   "description": "Keep Claude and Codex terminal chats organized in saved groups. Reconnect to live sessions after reopening VS Code with tmux.",
-  "version": "1.5.7",
+  "version": "1.5.8",
   "publisher": "maxtymosh",
   "author": "Max Tymoshyn",
   "license": "MIT",
@@ -99,12 +99,12 @@
       },
       {
         "command": "terminalTabs.chooseGroupProject",
-        "title": "Persistent Terminal Tabs: Choose Project Folder\u2026",
+        "title": "Persistent Terminal Tabs: Choose Project Folder…",
         "icon": "$(folder-opened)"
       },
       {
         "command": "terminalTabs.addSession",
-        "title": "Persistent Terminal Tabs: Add Existing Session\u2026"
+        "title": "Persistent Terminal Tabs: Add Existing Session…"
       },
       {
         "command": "terminalTabs.importCockpit",
@@ -404,7 +404,7 @@
         "terminalTabs.openOnStartup": {
           "type": "boolean",
           "default": true,
-          "description": "Reopen saved tabs when the window starts. Above 'autoOpenLimit' tabs this becomes lazy \u2014 the panel is shown but chats open on click (so 40+ sessions don't all load at once and OOM the machine)."
+          "description": "Reopen saved tabs when the window starts. Above 'autoOpenLimit' tabs this becomes lazy — the panel is shown but chats open on click (so 40+ sessions don't all load at once and OOM the machine)."
         },
         "terminalTabs.autoOpenLimit": {
           "type": "number",
@@ -414,17 +414,17 @@
         "terminalTabs.closeToDrop": {
           "type": "boolean",
           "default": false,
-          "description": "When ON, closing a terminal tab removes it from the panel AND kills its tmux session (a permanent delete). Default OFF (safe): closing keeps the TAB \u2014 only the Drop (trash) button removes it. What happens to the session on close is then governed by 'suspendOnClose'."
+          "description": "When ON, closing a terminal tab removes it from the panel AND kills its tmux session (a permanent delete). Default OFF (safe): closing keeps the TAB — only the Drop (trash) button removes it. What happens to the session on close is then governed by 'suspendOnClose'."
         },
         "terminalTabs.suspendOnClose": {
           "type": "boolean",
           "default": false,
-          "description": "Default OFF: closing a tab only DETACHES it \u2014 its tmux session keeps running in the background (\ud83d\udfe1), so closing/reloading never stops work and reopening reattaches instantly. Turn ON to instead KILL the session on close (\ud83d\udfe1\u2192\u26aa): a closed chat then costs ZERO RAM and cold-resumes from its transcript on click. Either way the TAB is kept. To free RAM deliberately use the \u23f3 Suspend button on a chat (one) or \ud83c\udf19 Suspend Closed Tabs (all). Only consulted when closeToDrop is OFF."
+          "description": "Default OFF: closing a tab only DETACHES it — its tmux session keeps running in the background (🟡), so closing/reloading never stops work and reopening reattaches instantly. Turn ON to instead KILL the session on close (🟡→⚪): a closed chat then costs ZERO RAM and cold-resumes from its transcript on click. Either way the TAB is kept. To free RAM deliberately use the ⏳ Suspend button on a chat (one) or 🌙 Suspend Closed Tabs (all). Only consulted when closeToDrop is OFF."
         },
         "terminalTabs.autoSuspendHours": {
           "type": "number",
           "default": 12,
-          "description": "Auto-suspend a CLOSED tab's tmux session after it's been idle (no terminal output) for this many hours \u2014 frees its RAM while KEEPING the tab (it re-resumes from its transcript on click). Sessions doing background work keep their activity fresh and are never touched; only genuinely-parked sessions are reaped. Runs at startup and every 30 min. Set 0 to disable. The manual 'Suspend Closed Tabs (Free RAM)' button (\ud83c\udf19) ignores this and suspends every closed session now."
+          "description": "Auto-suspend a CLOSED tab's tmux session after it's been idle (no terminal output) for this many hours — frees its RAM while KEEPING the tab (it re-resumes from its transcript on click). Sessions doing background work keep their activity fresh and are never touched; only genuinely-parked sessions are reaped. Runs at startup and every 30 min. Set 0 to disable. The manual 'Suspend Closed Tabs (Free RAM)' button (🌙) ignores this and suspends every closed session now."
         },
         "terminalTabs.closeDebounceMs": {
           "type": "number",
@@ -434,7 +434,7 @@
         "terminalTabs.autoRecapOnOpen": {
           "type": "boolean",
           "default": true,
-          "description": "When you open a chat whose transcript has GROWN since its last recap, refresh its AI recap quietly in the background (Claude \u2192 Codex \u2192 Grok CLI fallback) \u2014 keeps the searchable summary current automatically. A title you set by hand is never touched; only the AI recap text updates. The \u2728 button is always the manual override. Set OFF to only ever recap via the button."
+          "description": "When you open a chat whose transcript has GROWN since its last recap, refresh its AI recap quietly in the background (Claude → Codex → Grok CLI fallback) — keeps the searchable summary current automatically. A title you set by hand is never touched; only the AI recap text updates. The ✨ button is always the manual override. Set OFF to only ever recap via the button."
         },
         "terminalTabs.showWorkingDot": {
           "type": "boolean",
@@ -444,7 +444,7 @@
         "terminalTabs.workingPollSeconds": {
           "type": "number",
           "default": 8,
-          "description": "How often (seconds, clamped 3\u201360) to refresh agent work and tmux attachment state. One shared tmux snapshot; blue clears on the first poll after the agent stops."
+          "description": "How often (seconds, clamped 3–60) to refresh agent work and tmux attachment state. One shared tmux snapshot; blue clears on the first poll after the agent stops."
         },
         "terminalTabs.workingHoldSeconds": {
           "type": "number",

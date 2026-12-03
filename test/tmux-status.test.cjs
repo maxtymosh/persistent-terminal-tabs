@@ -31,7 +31,7 @@ test('tmux snapshot integrates foreground ownership without changing attachment,
     }
     if (args.includes('list-sessions')) {
       assert.match(args[args.indexOf('-F') + 1], /pane_tty/);
-      return `tt-fd1b72de|${attached}|4262|zsh|123|/dev/ttys010|${title}\n`;
+      return `tt-fd1b72de|${attached}|4262|zsh|123|/dev/ttys010|/project|${title}\n`;
     }
     return original(file, args);
   };
@@ -85,7 +85,7 @@ test('Claude native state reaches the same tmux working flag and preserves attac
       return `47202 1 47202 47735 ttys033 S 1024 ${start} /bin/zsh\n` +
         (gone ? '' : `47735 47202 47735 47735 ttys033 S+ 2048 ${start} /Users/test/claude/versions/2.1.314\n`);
     }
-    if (args.includes('list-sessions')) return `tt-5f41bd1d|${attached}|47202|2.1.314|123|/dev/ttys033|✳ Unchanging title\n`;
+    if (args.includes('list-sessions')) return `tt-5f41bd1d|${attached}|47202|2.1.314|123|/dev/ttys033|/project|✳ Unchanging title\n`;
     return original(file, args);
   };
   for (const status of ['idle', 'busy', 'waiting', 'busy', 'idle']) {

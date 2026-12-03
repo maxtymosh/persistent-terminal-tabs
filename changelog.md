@@ -1,3 +1,9 @@
+## 1.5.8 — December 2, 2026
+
+- Recognize Codex's project-only idle title against the observed pane directory, retaining verified process ownership and working/waiting indicators.
+- Recover empty paginated conversation history through the same thread's read API and exact legacy transcript; preserve requests preceded by image attachments and exclude injected instruction messages.
+- Update the cross-spawn development dependency to its patched compatible release.
+
 # 1.5.7 — New Group error fix
 
 - New Group no longer shows `Error running command terminalTabs.newGroup` after the group is created. The defect dated from 1.3.0; groups were saved correctly throughout.

@@ -51,3 +51,24 @@ test('missing history CLI rejects promptly and does not leave requests hanging',
   try { await assert.rejects(reader.initialize(), /closed/); }
   finally { reader.close(); }
 });
+
+test('empty item pages recover exact-thread history via read without resuming it', async t => {
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ptt-empty-history-'));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const cli=path.join(dir,'codex');const trace=path.join(dir,'calls');
+  fs.writeFileSync(cli,`#!${process.execPath}\n
+    const fs=require('fs'),rl=require('readline').createInterface({input:process.stdin});
+    rl.on('line',line=>{const q=JSON.parse(line);if(!q.id)return;
+      fs.appendFileSync(${JSON.stringify(trace)},JSON.stringify(q)+'\\n');
+      let result={};
+      if(q.method==='thread/read')result={thread:{id:q.params.threadId,name:'Exact thread',turns:q.params.includeTurns?[{items:[{type:'userMessage',id:'u',content:[{type:'text',text:'Name this actual project'}]},{type:'agentMessage',id:'a',text:'Finished the repair'}]}]:[]}};
+      if(q.method==='thread/items/list')result={data:[],nextCursor:null};
+      process.stdout.write(JSON.stringify({id:q.id,result})+'\\n');
+    });`,{mode:0o700});
+  h.configureCodexHistory(cli);
+  const result=await h.codexConversation('exact-id');
+  assert.deepEqual(result.messages,[{role:'user',text:'Name this actual project'},{role:'assistant',text:'Finished the repair'}]);
+  const calls=fs.readFileSync(trace,'utf8').trim().split('\n').map(JSON.parse);
+  assert.ok(calls.every(c=>c.method==='initialize'||c.params.threadId==='exact-id'));
+  assert.ok(calls.every(c=>!['thread/resume','turn/start'].includes(c.method)));
+});

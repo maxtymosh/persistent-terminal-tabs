@@ -14,7 +14,7 @@ test('async snapshot yields while slow child probes run and preserves native wor
         (gone?'':'4302 4262 4262 4262 ttys010 R+ 2048 codex\n');
     }
     assert.ok(args.includes('list-sessions'));
-    return `tt-fd1b72de|${attached}|4262|zsh|123|/dev/ttys010|${title}\n`;
+    return `tt-fd1b72de|${attached}|4262|zsh|123|/dev/ttys010|/project|${title}\n`;
   };
   let probes=0;
   cp.execFile=(file,args,opts,done)=>{
@@ -53,7 +53,7 @@ test('a process read taking longer than the old two-second limit stays nonblocki
   const original=cp.execFile;t.after(()=>{cp.execFile=original;});let heartbeat=false;
   cp.execFile=(file,args,opts,done)=>{
     assert.equal(opts.timeout,8000);
-    setTimeout(()=>done(null,file==='ps'?'4302 1 4302 4302 ttys010 R+ 2048 codex\n':'tt-slow0001|1|4302|codex|123|/dev/ttys010|⠋ Work | host\n'),file==='ps'?2100:0);
+    setTimeout(()=>done(null,file==='ps'?'4302 1 4302 4302 ttys010 R+ 2048 codex\n':'tt-slow0001|1|4302|codex|123|/dev/ttys010|/project|⠋ Work | host\n'),file==='ps'?2100:0);
   };
   const read=listSessionsAsync();setTimeout(()=>{heartbeat=true;},10);
   const result=await read;assert.ok(heartbeat);assert.equal(result[0].status.state,'working');
@@ -74,7 +74,7 @@ test('50 live chats and 100-chat stress fixture still use only two async child p
       probes++;
       const rows=Array.from({length:count},(_,i)=>file==='ps'
         ?`${50000+i} 1 ${50000+i} ${50000+i} ttys${i} S+ 1024 codex`
-        :`tt-${String(i).padStart(8,'0')}|1|${50000+i}|codex|123|/dev/ttys${i}|${i%2?'Task':'⠋ Task'} | host`);
+        :`tt-${String(i).padStart(8,'0')}|1|${50000+i}|codex|123|/dev/ttys${i}|/project|${i%2?'Task':'⠋ Task'} | host`);
       setTimeout(()=>done(null,rows.join('\n')),10);
     };
     const poll=listSessionsAsync();setTimeout(()=>{yielded=true;},1);

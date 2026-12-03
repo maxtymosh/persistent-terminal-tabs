@@ -4,6 +4,8 @@
 
 ## Current repair
 
+- [ ] [P1] [TASK-029] Repair Codex naming recovery and project-only idle indicators — [task](items/task-029-codex-recap-status.md).
+
 - [ ] [P0] [TASK-027] Preserve Codex conversation identity and profile through reopen/restart — [task](items/task-027-codex-profile-persistence.md).
 
 ## Current mechanism — 1.4.1

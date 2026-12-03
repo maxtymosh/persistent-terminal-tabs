@@ -1,3 +1,4 @@
+import * as path from 'path';
 import { PaneProcess, isAgentWorking } from './working-status';
 import { ClaudeStatus } from './claude-status';
 
@@ -7,6 +8,7 @@ export interface StatusContext {
   agent?: string;
   owner?: PaneProcess;
   title: string;
+  cwd?: string;
   claude?: ClaudeStatus;
   reported?: AgentStatus;
 }
@@ -29,7 +31,8 @@ export const nativeAdapters: readonly StatusAdapter[] = [
     : /^(?:Working|Thinking|Waiting) \| /u.test(c.title) ? 'working'
     : /^Ready(?: \| |$)/u.test(c.title) ? 'idle'
     : /^(?:Starting|●)(?: |$)/u.test(c.title) ? 'unknown'
-    : /^\S[^\r\n]* \| \S[^\r\n]*$/u.test(c.title) ? 'idle' : 'unknown' },
+    : /^\S[^\r\n]* \| \S[^\r\n]*$/u.test(c.title) ? 'idle'
+    : c.title.length > 0 && c.cwd && path.isAbsolute(c.cwd) && c.title === path.basename(c.cwd) ? 'idle' : 'unknown' },
   { id: 'gemini-title', read: c => c.agent !== 'gemini' ? undefined
     : /^(?:✦ {2}|⏲ {2}Working…)/u.test(c.title) ? 'working' : /^✋\uFE0F? {2}Action Required/u.test(c.title) ? 'waiting'
     : /^◇ {2}Ready/u.test(c.title) ? 'idle' : 'unknown' },
