@@ -2,6 +2,10 @@
 
 Owner: Max Tymoshyn. Explicit user choice: transfer the existing repository to maxtymosh, without creating another public repository.
 
+## 1.5.8 — qualified December 2, 2026
+
+Max requested updating the public version after the local repair. Release includes PR #9's Codex naming recovery and project-only idle indicators; [complete inventory and qualification](../../docs/development/public-158-verification.md). All 19 runtime modules match the native-qualified installed build. Public download instructions and bundle now target 1.5.8. Publication and anonymous read-back follow guarded integration. Marketplace authentication and desktop loaded-version confirmation remain separate.
+
 ## 1.5.7 — published November 11, 2026
 
 - User-authorized public update and desktop installation ("okay, publish and release that fixes"). Runtime from PR #6 / da37c73 (TASK-028): New Group no longer rejects after creating a group, and the new row is selected. Inclusion inventory and combined qualification: [public-157-verification](../../docs/development/public-157-verification.md).
