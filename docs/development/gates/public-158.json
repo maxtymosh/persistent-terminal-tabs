@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "task": "public-158",
+  "scope": "Publish qualified Codex repair as GitHub public 1.5.8; docs-only package difference",
+  "reviewer": "Codex owning-session self-review for Max Tymoshyn",
+  "verdict": "Ship",
+  "baseRevision": "50224cf147cf055e968620271e6ed4df8d5e3b67",
+  "sourceSha256": "96e6af5f690d7a20d8b738e1ed8669ee4ed37f5ab8ea2dd57ace7ac97e767473",
+  "checks": {
+    "review": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-158-verification.md",
+        "sha256": "8493ab2889217bdfe862054b031a10f4ce0a4bd9ee61b45b4cfd56b4c958bb6b"
+      }
+    },
+    "tests": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-158-verification.md",
+        "sha256": "8493ab2889217bdfe862054b031a10f4ce0a4bd9ee61b45b4cfd56b4c958bb6b"
+      }
+    },
+    "behavior": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-158-verification.md",
+        "sha256": "8493ab2889217bdfe862054b031a10f4ce0a4bd9ee61b45b4cfd56b4c958bb6b"
+      }
+    },
+    "dependencyAudit": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-158-verification.md",
+        "sha256": "8493ab2889217bdfe862054b031a10f4ce0a4bd9ee61b45b4cfd56b4c958bb6b"
+      }
+    },
+    "maps": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-158-verification.md",
+        "sha256": "8493ab2889217bdfe862054b031a10f4ce0a4bd9ee61b45b4cfd56b4c958bb6b"
+      }
+    },
+    "ownership": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-158-verification.md",
+        "sha256": "8493ab2889217bdfe862054b031a10f4ce0a4bd9ee61b45b4cfd56b4c958bb6b"
+      }
+    },
+    "acceptance": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-158-verification.md",
+        "sha256": "8493ab2889217bdfe862054b031a10f4ce0a4bd9ee61b45b4cfd56b4c958bb6b"
+      }
+    }
+  },
+  "releaseVerdict": "Ship",
+  "nativeQA": {
+    "status": "pass",
+    "evidence": {
+      "path": "docs/development/public-158-verification.md",
+      "sha256": "8493ab2889217bdfe862054b031a10f4ce0a4bd9ee61b45b4cfd56b4c958bb6b"
+    }
+  },
+  "releaseEvidence": {
+    "path": "docs/development/public-158-verification.md",
+    "sha256": "8493ab2889217bdfe862054b031a10f4ce0a4bd9ee61b45b4cfd56b4c958bb6b"
+  }
+}
