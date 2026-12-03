@@ -4,56 +4,56 @@
   "scope": "Publish qualified Codex repair as GitHub public 1.5.8; docs-only package difference",
   "reviewer": "Codex owning-session self-review for Max Tymoshyn",
   "verdict": "Ship",
-  "baseRevision": "50224cf147cf055e968620271e6ed4df8d5e3b67",
-  "sourceSha256": "96e6af5f690d7a20d8b738e1ed8669ee4ed37f5ab8ea2dd57ace7ac97e767473",
+  "baseRevision": "872836388b76474d1a956d6273c591cf1a90643b",
+  "sourceSha256": "eab9b80cfaf07f3f0110ab79c9d120ebb32f7e772d87c7aa9dd26a4da41f7b10",
   "checks": {
     "review": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-158-verification.md",
-        "sha256": "8493ab2889217bdfe862054b031a10f4ce0a4bd9ee61b45b4cfd56b4c958bb6b"
+        "sha256": "19adcc16014d4089b0f317c058d5c5f05c756396552d8fba4d0f68b66cc23e4c"
       }
     },
     "tests": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-158-verification.md",
-        "sha256": "8493ab2889217bdfe862054b031a10f4ce0a4bd9ee61b45b4cfd56b4c958bb6b"
+        "sha256": "19adcc16014d4089b0f317c058d5c5f05c756396552d8fba4d0f68b66cc23e4c"
       }
     },
     "behavior": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-158-verification.md",
-        "sha256": "8493ab2889217bdfe862054b031a10f4ce0a4bd9ee61b45b4cfd56b4c958bb6b"
+        "sha256": "19adcc16014d4089b0f317c058d5c5f05c756396552d8fba4d0f68b66cc23e4c"
       }
     },
     "dependencyAudit": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-158-verification.md",
-        "sha256": "8493ab2889217bdfe862054b031a10f4ce0a4bd9ee61b45b4cfd56b4c958bb6b"
+        "sha256": "19adcc16014d4089b0f317c058d5c5f05c756396552d8fba4d0f68b66cc23e4c"
       }
     },
     "maps": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-158-verification.md",
-        "sha256": "8493ab2889217bdfe862054b031a10f4ce0a4bd9ee61b45b4cfd56b4c958bb6b"
+        "sha256": "19adcc16014d4089b0f317c058d5c5f05c756396552d8fba4d0f68b66cc23e4c"
       }
     },
     "ownership": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-158-verification.md",
-        "sha256": "8493ab2889217bdfe862054b031a10f4ce0a4bd9ee61b45b4cfd56b4c958bb6b"
+        "sha256": "19adcc16014d4089b0f317c058d5c5f05c756396552d8fba4d0f68b66cc23e4c"
       }
     },
     "acceptance": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-158-verification.md",
-        "sha256": "8493ab2889217bdfe862054b031a10f4ce0a4bd9ee61b45b4cfd56b4c958bb6b"
+        "sha256": "19adcc16014d4089b0f317c058d5c5f05c756396552d8fba4d0f68b66cc23e4c"
       }
     }
   },
@@ -62,11 +62,11 @@
     "status": "pass",
     "evidence": {
       "path": "docs/development/public-158-verification.md",
-      "sha256": "8493ab2889217bdfe862054b031a10f4ce0a4bd9ee61b45b4cfd56b4c958bb6b"
+      "sha256": "19adcc16014d4089b0f317c058d5c5f05c756396552d8fba4d0f68b66cc23e4c"
     }
   },
   "releaseEvidence": {
     "path": "docs/development/public-158-verification.md",
-    "sha256": "8493ab2889217bdfe862054b031a10f4ce0a4bd9ee61b45b4cfd56b4c958bb6b"
+    "sha256": "19adcc16014d4089b0f317c058d5c5f05c756396552d8fba4d0f68b66cc23e4c"
   }
 }
