@@ -4,6 +4,8 @@
 
 ## Current repair
 
+- [ ] [P1] [TASK-030] Name, recap and restore Claude chats started with account launchers by their exact conversation — [task](items/task-030-claude-unpinned-identity.md).
+
 - [ ] [P1] [TASK-029] Repair Codex naming recovery and project-only idle indicators — [task](items/task-029-codex-recap-status.md).
 
 - [ ] [P0] [TASK-027] Preserve Codex conversation identity and profile through reopen/restart — [task](items/task-027-codex-profile-persistence.md).

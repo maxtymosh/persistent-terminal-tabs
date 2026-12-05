@@ -1,5 +1,11 @@
 # Daily changelog — Persistent Terminal Tabs
 
+## 5 Dec, 2026 — 1.5.9 Claude chat identity (TASK-030)
+
+- Max reported ✨ still failing with "No transcript found for this chat" after 1.5.8. Cause: `claude-mitm` and the other account launchers bypass the tab's pinning wrapper, so all nine running Claude chats had their own conversation ID and nothing at their PTT id. Three Claude tabs hit the toast; six manually named Codex tabs that now run Claude pointed ✨, the label and restore at their earlier Codex chats.
+- PTT now binds each running Claude chat from Claude's own validated PID record on every poll and keeps it in the slice plus `claude-links.json`. Name/recap, automatic naming, labels, cold restore (`--resume` plus `TT_CLAUDE_SESSION_ID`), folder reconcile and suspend safety use it; the latest observed live agent decides what a tab holds.
+- 86 tests pass; the six new ones fail on the 1.5.8 source. Native VS Code 1.145.2 in a disposable profile: shipped 1.5.8 reproduces the exact toast and fails all five identity journeys; frozen 1.5.9 (`e13aa5ff…`, from 4b2042d) passes all seven. The real tmux server was untouched. Chats that ended before 1.5.9 stay unbound (19 tabs); nothing is guessed.
+
 ## Nov 11, 2026 — 1.5.7 published and installed
 
 - PR #7 merged through the guard as 039be9e; main Quality passed. Published GitHub release v1.5.7 with the four frozen assets. Anonymous downloads, API digests, bundle checksums and the nested VSIX all match the native-qualified files.

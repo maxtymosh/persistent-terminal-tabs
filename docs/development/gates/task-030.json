@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "task": "TASK-030",
+  "scope": "Bind Claude chats started with account launchers to their exact conversation for name/recap, labels and restore; qualified local desktop 1.5.9",
+  "reviewer": "Claude (Opus 5.5) owning-session self-review for Max Tymoshyn",
+  "verdict": "Ship",
+  "baseRevision": "e9672c911bb2f0288f577d4457d09e90e5c1a419",
+  "sourceSha256": "15bb3fca4dec6baa1fc743ce32f769dfaa9a2d5b9a07a09d469b2a6f01115651",
+  "checks": {
+    "review": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/claude-identity-verification.md",
+        "sha256": "16b22067633086852207f4f1278b3f19c2b43cb472bb22ba327ae7d99dd6b681"
+      }
+    },
+    "tests": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/claude-identity-verification.md",
+        "sha256": "16b22067633086852207f4f1278b3f19c2b43cb472bb22ba327ae7d99dd6b681"
+      }
+    },
+    "behavior": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/claude-identity-verification.md",
+        "sha256": "16b22067633086852207f4f1278b3f19c2b43cb472bb22ba327ae7d99dd6b681"
+      }
+    },
+    "dependencyAudit": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/claude-identity-verification.md",
+        "sha256": "16b22067633086852207f4f1278b3f19c2b43cb472bb22ba327ae7d99dd6b681"
+      }
+    },
+    "maps": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/claude-identity-verification.md",
+        "sha256": "16b22067633086852207f4f1278b3f19c2b43cb472bb22ba327ae7d99dd6b681"
+      }
+    },
+    "ownership": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/claude-identity-verification.md",
+        "sha256": "16b22067633086852207f4f1278b3f19c2b43cb472bb22ba327ae7d99dd6b681"
+      }
+    },
+    "acceptance": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/claude-identity-verification.md",
+        "sha256": "16b22067633086852207f4f1278b3f19c2b43cb472bb22ba327ae7d99dd6b681"
+      }
+    }
+  },
+  "releaseVerdict": "Ship",
+  "nativeQA": {
+    "status": "pass",
+    "evidence": {
+      "path": "docs/development/claude-identity-verification.md",
+      "sha256": "16b22067633086852207f4f1278b3f19c2b43cb472bb22ba327ae7d99dd6b681"
+    }
+  },
+  "releaseEvidence": {
+    "path": "docs/development/claude-identity-verification.md",
+    "sha256": "16b22067633086852207f4f1278b3f19c2b43cb472bb22ba327ae7d99dd6b681"
+  }
+}
