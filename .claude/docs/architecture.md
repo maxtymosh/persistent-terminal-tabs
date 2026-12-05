@@ -1,6 +1,6 @@
 # Persistent Terminal Tabs — architecture decisions
 
-> Updated: Nov 11, 2026
+> Updated: 5 Dec, 2026
 
 ## Tree view reveal contract — TASK-028
 
@@ -94,3 +94,14 @@ Async probes allow 8 seconds and record stage, code, killed flag and elapsed tim
 Both synchronous diagnostic and asynchronous status snapshots now include the pane's current directory. A verified foreground Codex with a nonempty title equal to that directory's basename is idle; older thread/project titles, working and approval titles retain their existing precedence. No extra polling child or title-only process fallback is added.
 
 An empty paginated message sample triggers `thread/read(includeTurns: true)` for the same exact ID/profile before exact-file legacy recovery. Neither read resumes a thread or starts a turn. Recap condensation strips image envelopes while preserving adjacent user text and rejects injected AGENTS/CLAUDE instruction headers with or without a “for” suffix. A truly empty history cannot produce an invented recap. Evidence: [verification](../../docs/development/codex-recap-status-verification.md).
+
+## 1.5.9 — Claude conversations that are not the PTT id (TASK-030)
+
+The tab's `claude` wrapper pins `--session-id <PTT id>`, but an account launcher (`claude-<name>`) or `command claude` bypasses it and Claude picks its own conversation ID. Name/recap, cold restore and folder reconcile used to assume the PTT id, so such chats reported "No transcript found", and a tab whose PTT id held an older chat recapped or reopened that older chat.
+
+- Identity source: Claude's native PID record (`<config>/sessions/<pid>.json`), already read each poll for status. Its `sessionId` is adopted only when pid, process start time, interactive kind and tmux session match the verified foreground process of that pane, and only as a canonical UUID, because it becomes a file name and a shell argument. No extra probe; no folder/recency heuristic.
+- Every applied snapshot binds: `claudeSessionId` plus `activeAgent` (latest agent observed live) are saved in the slice and in the crash-safe `claude-links.json` ledger, which survives a stale slice save. Binding errors are logged and never turn the poll into "status unavailable".
+- One rule for which conversation a tab holds (`conversationKind`): the latest observed live agent wins when its exact conversation is known; otherwise the previous order applies unchanged (Antigravity, Grok, Codex, then the tab's recipe). Recap options, automatic recap, labels, cold restore (`--resume <bound>`), folder reconcile and suspend safety all use it. A running foreign agent is still identified by its live probes first.
+- Cold restore exports `TT_CLAUDE_SESSION_ID`; the tab wrapper resumes that transcript first, then the PTT-id transcript, else pins a new conversation. Explicit session flags still pass through.
+- Limit: a chat must be observed running once with this version. Already-exited unpinned chats remain unbound. Evidence: [verification](../../docs/development/claude-identity-verification.md).
+

@@ -1,6 +1,6 @@
 import { findCodexRollout, codexRollout, shellQuote } from './codex-profile';
 import { foregroundAgentDetails, parseProcessSnapshot, PaneProcess } from './working-status';
-import { claudeStatus, ClaudeStatus } from './claude-status';
+import { claudeNative, ClaudeStatus } from './claude-status';
 import { AgentStatus, resolveAgentStatus } from './agent-status';
 import { readStatusRecord } from './status-record';
 import { cachedCodexThread, matchCodexScreen } from './codex-history';
@@ -153,6 +153,13 @@ function ensureResumeRc(): void {
         '        command claude "$@"; return;;',
         '    esac',
         '    local _f',
+        '    # A conversation started unpinned in this tab (`claude-<account>`, `command claude`) is bound by PTT',
+        '    # as TT_CLAUDE_SESSION_ID. It is the latest chat in this tab, so resume it before the PTT-id transcript.',
+        '    if [ -n "$TT_CLAUDE_SESSION_ID" ]; then',
+        '      for _f in "$HOME"/.claude/projects/*/"$TT_CLAUDE_SESSION_ID".jsonl(N); do',
+        '        command claude --resume "$TT_CLAUDE_SESSION_ID" "$@"; return',
+        '      done',
+        '    fi',
         '    for _f in "$HOME"/.claude/projects/*/"$TT_SESSION_ID".jsonl(N); do',
         '      command claude --resume "$TT_SESSION_ID" "$@"; return',
         '    done',
@@ -357,6 +364,7 @@ export interface TmuxSessionInfo {
   agentPid?: number; // verified foreground owner, excluding tools/children
   agentCommand?: string; // verified live foreground agent, including shell-wrapped launches
   claudeStatus?: ClaudeStatus; // native process-bound lifecycle state, never inferred from its static title
+  claudeSessionId?: string; // exact conversation of the verified Claude process (may differ from the PTT id)
   working: boolean;
   status: AgentStatus;
   ramMB: number;    // ~RSS of the pane pid's process subtree (0 if unknown)
@@ -452,7 +460,8 @@ function sessionSnapshot(raw: string, processes: Map<string, PaneProcess>): Tmux
     const [name, attached, pid, command, activity, tty, cwd, ...title] = line.split('|');
     const agent = foregroundAgentDetails(pid, tty ?? '', processes, kids, process => readStatusRecord(process, name)?.application);
     const record = agent && readStatusRecord(agent.process, name);
-    const nativeStatus = agent?.name === 'claude' ? claudeStatus(agent.process, name) : undefined;
+    const native = agent?.name === 'claude' ? claudeNative(agent.process, name) : undefined;
+    const nativeStatus = native?.status;
     const status = resolveAgentStatus({ agent: agent?.name, owner: agent?.process, cwd, title: title.join('|'), claude: nativeStatus,
       reported: record?.application === agent?.name && record ? { state: record.state, source: `${record.application}-bridge` } : undefined });
     out.push({
@@ -464,6 +473,7 @@ function sessionSnapshot(raw: string, processes: Map<string, PaneProcess>): Tmux
       agentCommand: agent?.name,
       agentPid: agent ? Number(agent.process.pid) : undefined,
       claudeStatus: nativeStatus,
+      claudeSessionId: native?.sessionId,
       working: status.state === 'working',
       status,
       ramMB: pid ? Math.round(subtreeKB(pid) / 1024) : 0,
