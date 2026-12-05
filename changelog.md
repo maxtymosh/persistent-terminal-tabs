@@ -1,3 +1,10 @@
+## 1.5.9 — 5 Dec, 2026
+
+- Name and recap Claude chats that were started in a PTT tab with an account launcher such as `claude-<name>` or with `command claude`. These chats have their own conversation ID, so ✨ reported "No transcript found for this chat" and "chat N" tabs never named themselves. PTT now reads the exact conversation from Claude's own process record for that tab.
+- Restore those chats after a reload or restart. The tab resumes the conversation it ran last, and typing `claude` in the tab resumes it as well.
+- A tab that held a Codex chat and now runs Claude, or the reverse, names, labels and restores the chat it ran most recently. The earlier conversation stays saved.
+- A chat must be seen running once with this version to be matched. Chats that ended earlier are not guessed from their folder or from recency.
+
 ## 1.5.8 — December 2, 2026
 
 - Recognize Codex's project-only idle title against the observed pane directory, retaining verified process ownership and working/waiting indicators.

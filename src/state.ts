@@ -36,13 +36,50 @@ export interface SessionMeta {
   grokSessionId?: string;
   /** Exact Antigravity (`agy`) conversation uuid. Same role as `grokSessionId`. */
   agySessionId?: string;
+  /** Exact Claude conversation last observed running in this tab, read from Claude's own PID record. It differs
+   *  from the PTT id when the chat was started with an account launcher (`claude-<name>`) or `command claude`,
+   *  which bypass the tab's pinning wrapper. Name/recap and cold resume use it instead of the PTT id. */
+  claudeSessionId?: string;
+  /** Agent whose conversation was most recently observed live in this tab. A tab can hold several bound
+   *  conversations over time (Codex earlier, Claude now); the latest observed one is what it restores. */
+  activeAgent?: AgentKind;
   /** true once the user manually renamed the chat — auto-naming/recap then never overwrites the title. */
   titleLocked?: boolean;
 }
 
-/** Short label for the panel description / native tab prefix. Bound session ids win over `agent`. */
+/** Exact provider conversation saved for one agent in this tab, if any. */
+export function boundSessionId(meta: SessionMeta, kind: AgentKind): string | undefined {
+  if (kind === 'claude') return meta.claudeSessionId;
+  const own = kind === 'codex' ? meta.codexSessionId : kind === 'grok' ? meta.grokSessionId : meta.agySessionId;
+  return own ?? (meta.recapAgent === kind ? meta.recapSessionId : undefined);
+}
+
+/** The agent observed live most recently in this tab, only when its exact conversation is known. */
+export function activeBoundAgent(meta: SessionMeta): AgentKind | undefined {
+  const active = meta.activeAgent;
+  return active && boundSessionId(meta, active) ? active : undefined;
+}
+
+/**
+ * Which agent's conversation this tab holds for name/recap and cold restore. The most recently observed live agent
+ * wins when its exact conversation is known; otherwise the original precedence applies unchanged: a captured
+ * Antigravity/Grok/Codex conversation, then the tab's own launch recipe.
+ */
+export function conversationKind(meta: SessionMeta): AgentKind {
+  const active = activeBoundAgent(meta);
+  if (active) return active;
+  for (const kind of ['agy', 'grok', 'codex'] as const) if (boundSessionId(meta, kind)) return kind;
+  return meta.agent ?? 'claude';
+}
+
+const DISPLAY_NAMES: Record<AgentKind, string> = { claude: 'Claude', codex: 'Codex', grok: 'Grok', agy: 'Gemini' };
+
+/** Short label for the panel description / native tab prefix. The latest observed bound agent wins, then bound
+ *  session ids, then `agent`. */
 export function agentDisplayName(meta?: SessionMeta): string {
   if (!meta) return 'Claude';
+  const active = activeBoundAgent(meta);
+  if (active) return DISPLAY_NAMES[active];
   if (meta.agySessionId || meta.recapAgent === 'agy' || meta.agent === 'agy') return 'Gemini';
   if (meta.grokSessionId || meta.recapAgent === 'grok' || meta.agent === 'grok') return 'Grok';
   if (meta.codexSessionId || meta.recapAgent === 'codex' || meta.agent === 'codex') return 'Codex';
@@ -76,6 +113,8 @@ const LEGACY_FILE = path.join(STATE_DIR, 'state.json'); // pre-partition single 
 const CODEX_LINKS_FILE = path.join(STATE_DIR, 'codex-links.json');
 const GROK_LINKS_FILE = path.join(STATE_DIR, 'grok-links.json');
 const AGY_LINKS_FILE = path.join(STATE_DIR, 'agy-links.json');
+const CLAUDE_LINKS_FILE = path.join(STATE_DIR, 'claude-links.json');
+const CLAUDE_SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type IdLinks = Record<string, string>;
 
@@ -125,6 +164,15 @@ export function rememberAgyLink(pttId: string, agySessionId: string): void {
   if (links[pttId] === agySessionId) return;
   links[pttId] = agySessionId;
   writeLinks(AGY_LINKS_FILE, links);
+}
+
+/** Same crash-safe ledger for a Claude conversation that is not the PTT id (see SessionMeta.claudeSessionId). */
+export function rememberClaudeLink(pttId: string, claudeSessionId: string): void {
+  if (!pttId || !claudeSessionId) return;
+  const links = readLinks(CLAUDE_LINKS_FILE);
+  if (links[pttId] === claudeSessionId) return;
+  links[pttId] = claudeSessionId;
+  writeLinks(CLAUDE_LINKS_FILE, links);
 }
 
 export function emptyStateData(): StateData {
@@ -200,6 +248,12 @@ export class StateStore {
         meta.recapAgent = 'agy';
         meta.recapSessionId = agySessionId;
       }
+    }
+    for (const [id, claudeSessionId] of Object.entries(readLinks(CLAUDE_LINKS_FILE))) {
+      const meta = this.data.sessions[id];
+      if (!meta || typeof claudeSessionId !== 'string' || !CLAUDE_SESSION_ID.test(claudeSessionId)) continue;
+      // A stale slice cannot drop the binding. Which agent is active stays as saved: unknown keeps old precedence.
+      meta.claudeSessionId = claudeSessionId;
     }
     // Guarantee the inbox always exists.
     this.ensureGroup(NEW_GROUP);

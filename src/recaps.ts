@@ -51,6 +51,9 @@ export interface RecapOptions extends ProviderOptions {
   preferAgy?: boolean;
   /** Antigravity conversation uuid saved after a prior exact live-process match. */
   agySessionId?: string;
+  /** Claude conversation running in (or last observed in) this tab when it is NOT the PTT id: a chat started with
+   *  an account launcher (`claude-<name>`) or `command claude` bypasses the tab's pinning wrapper. */
+  claudeSessionId?: string;
 }
 
 /** Extract an exact provider identity; cwd and recency never identify a conversation. */
@@ -176,10 +179,12 @@ export function transcriptFile(id: string, opts: RecapOptions = {}): string | un
     if (f) return f;
   }
   if (opts.preferCodex) return codex();
+  // An exact bound Claude conversation replaces the PTT id; a malformed id can never become a path.
+  const claudeId = opts.claudeSessionId && UUID_RE.test(opts.claudeSessionId) ? opts.claudeSessionId : id;
   let dirs: string[];
   try { dirs = fs.readdirSync(PROJECTS_DIR); } catch { dirs = []; }
   for (const d of dirs) {
-    const f = path.join(PROJECTS_DIR, d, `${id}.jsonl`);
+    const f = path.join(PROJECTS_DIR, d, `${claudeId}.jsonl`);
     try { if (fs.existsSync(f)) return f; } catch { /* keep scanning */ }
   }
   if (opts.preferAgy || opts.agySessionId) {

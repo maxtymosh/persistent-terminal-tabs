@@ -9,7 +9,7 @@ import { randomUUID } from 'crypto';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { StateStore, StateData, NEW_GROUP, SessionMeta, AgentKind, workspaceSlug, rememberCodexLink, rememberGrokLink, rememberAgyLink, agentDisplayName } from './state';
+import { StateStore, StateData, NEW_GROUP, SessionMeta, AgentKind, workspaceSlug, rememberCodexLink, rememberGrokLink, rememberAgyLink, rememberClaudeLink, agentDisplayName, conversationKind, activeBoundAgent, boundSessionId } from './state';
 import { TabsTree, Node, Arrange } from './tree';
 import { tmuxAvailable, tmuxLaunch, tmuxAttach, killSession, hasTranscript, hasCodexSession, hasGrokSession, hasAgySession, AgentSpec, applyTmuxConf, listSessionsAsync, attachedClientSessionsAsync, TmuxSessionInfo, tmuxDiag, liveCodexThreadId, liveCodexTranscript, liveGrokTranscript, liveAgyTranscript } from './tmux';
 import { friendlyProject, discoverSessions, transcriptCwd, transcriptCwds } from './sessions';
@@ -164,6 +164,8 @@ let attachedIds = new Set<string>();
 /** Blue is a current agent-reported state, never inferred from changing terminal pixels. */
 let workingSet = new Set<string>();
 let agentStatuses = new Map<string, AgentStatus>();
+/** Provider conversation ids are interpolated into resume commands: only a canonical UUID qualifies. */
+const UUID_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 let sessionSnapshot: TmuxSessionInfo[] = [];
 let snapshotGeneration = 0;
 let alivePolling: Promise<boolean> | undefined;
@@ -234,8 +236,10 @@ function applySessionSnapshot(sessions: TmuxSessionInfo[]): boolean {
     nextWorking.size !== workingSet.size || [...nextWorking].some((x) => !workingSet.has(x));
   workingSet = nextWorking;
 
+  let bound = false;
+  try { bound = bindLiveClaudeSessions(); } catch (e) { diag(`claude identity bind failed: ${(e as Error)?.message ?? e}`); }
   updateStatus(); // keep the status-bar counter honest on every poll
-  return aliveChanged || workingChanged || attachedChanged || statusChanged;
+  return aliveChanged || workingChanged || attachedChanged || statusChanged || bound;
 }
 
 /** User just interacted with the panel (clicked a tab/group, hit Refresh) — recompute the dots NOW instead of
@@ -395,6 +399,49 @@ function bindLiveAgySessions(): boolean {
   return true;
 }
 
+/**
+ * Bind every live Claude pane to the exact conversation it runs, read from Claude's own PID record (already in the
+ * shared snapshot: no extra probe, so this runs on every poll). It equals the PTT id only when the tab's `claude`
+ * wrapper pinned it; an account launcher (`claude-<name>`) or `command claude` starts an unpinned conversation, and
+ * without this binding ✨ reports "No transcript found" and a cold restore cannot reopen that chat. Also records the
+ * agent observed live most recently, so a tab that moved from Codex to Claude (or back) restores what it now holds.
+ */
+const LIVE_AGENTS = new Set<string>(['claude', 'codex', 'grok', 'agy']);
+function bindLiveClaudeSessions(): boolean {
+  if (!useTmux || !store) return false;
+  const newlyBound: string[] = [];
+  let changed = false;
+  for (const session of sessionSnapshot) {
+    const live = session.agentCommand;
+    if (!live || !LIVE_AGENTS.has(live)) continue;
+    const id = store.allIds().find((saved) => saved.startsWith(session.id));
+    const meta = id ? store.meta(id) : undefined;
+    if (!id || !meta) continue;
+    if (live !== 'claude') {
+      if (meta.activeAgent !== live) { meta.activeAgent = live as AgentKind; changed = true; }
+      continue;
+    }
+    // Unverified Claude (no matching PID record): keep the saved identity and precedence exactly as they were.
+    const claudeSessionId = session.claudeSessionId;
+    if (!claudeSessionId) continue;
+    if (meta.claudeSessionId !== claudeSessionId) {
+      meta.claudeSessionId = claudeSessionId;
+      rememberClaudeLink(id, claudeSessionId);
+      if (claudeSessionId !== id) newlyBound.push(id);
+      changed = true;
+    }
+    if (meta.activeAgent !== 'claude') { meta.activeAgent = 'claude'; changed = true; }
+  }
+  if (!changed) return false;
+  store.save();
+  for (const id of newlyBound) {
+    const meta = store.meta(id);
+    if (meta && /^chat \d+$/i.test(meta.title) && !meta.titleLocked) autoRecapOnOpen(id);
+  }
+  if (newlyBound.length) log(`⌁ bound ${newlyBound.length} live Claude tab(s) to their exact conversation`);
+  return true;
+}
+
 function bindLiveForeignSessions(background = false): boolean {
   const codex = bindLiveCodexSessions(background);
   // Legacy Grok/Antigravity fd discovery stays on explicit/startup paths, never in the high-frequency tick.
@@ -481,11 +528,14 @@ function currentGroup(): string {
  */
 function reconcileCwds(): void {
   const ids = store.allIds().filter((id) => (store.meta(id)?.agent ?? 'claude') === 'claude');
-  const map = transcriptCwds(ids);
+  // A tab bound to an unpinned Claude conversation takes its folder from that transcript, not the PTT id's.
+  const pairs = ids.map((id) => [id, claudeConversationId(id, store.meta(id))] as const);
+  const map = transcriptCwds([...new Set(pairs.map(([, key]) => key))]);
   let changed = 0;
-  for (const [id, cwd] of map) {
+  for (const [id, key] of pairs) {
+    const cwd = map.get(key);
     const meta = store.meta(id);
-    if (!meta || cwd === meta.cwd) continue;
+    if (!cwd || !meta || cwd === meta.cwd) continue;
     try { if (!fs.existsSync(cwd)) continue; } catch { continue; } // moved/unmounted — keep stored cwd
     meta.cwd = cwd;
     changed++;
@@ -559,11 +609,13 @@ function openTerminal(id: string, meta: SessionMeta, restored: boolean): vscode.
   const agySessionId = meta.agySessionId ?? (meta.recapAgent === 'agy' ? meta.recapSessionId : undefined);
   const grokSessionId = meta.grokSessionId ?? (meta.recapAgent === 'grok' ? meta.recapSessionId : undefined);
   const codexSessionId = meta.codexSessionId ?? (meta.recapAgent === 'codex' ? meta.recapSessionId : undefined);
-  const kind: AgentKind = agySessionId ? 'agy' : grokSessionId ? 'grok' : codexSessionId ? 'codex' : meta.agent ?? 'claude';
-  const resumeId = kind === 'agy' ? agySessionId ?? id : kind === 'grok' ? grokSessionId ?? id : kind === 'codex' ? codexSessionId ?? id : id;
+  // A Claude chat started unpinned in this tab (`claude-<account>`) has its own id; it is shell-interpolated below.
+  const claudeSessionId = meta.claudeSessionId && UUID_ID.test(meta.claudeSessionId) ? meta.claudeSessionId : undefined;
+  const kind: AgentKind = conversationKind(meta);
+  const resumeId = kind === 'agy' ? agySessionId ?? id : kind === 'grok' ? grokSessionId ?? id : kind === 'codex' ? codexSessionId ?? id : claudeSessionId ?? id;
   // Resolve + self-heal the REAL folder FIRST (the transcript's cwd is ground truth), so the label shows the
   // actual folder the session runs in — not a stale/default cwd cached at import (the ".claude" Max saw).
-  const { cwd: realCwd, orphaned, recordedCwd } = resolveLaunchCwd(id, meta.cwd, kind);
+  const { cwd: realCwd, orphaned, recordedCwd } = resolveLaunchCwd(resumeId, meta.cwd, kind);
   if (!orphaned && realCwd !== meta.cwd) { meta.cwd = realCwd; store.save(); } // self-heal a moved slice cwd
   opts.cwd = realCwd;
   // Auto-resume ONLY when a transcript actually exists; otherwise open a CLEAN shell (no auto-claude) so Max can
@@ -584,6 +636,7 @@ function openTerminal(id: string, meta: SessionMeta, restored: boolean): vscode.
       ? `PTT: saved Codex conversation ${resumeId} could not be verified in its profile (${profile ?? 'unknown'}). Your tab is preserved; no replacement conversation was started.`
       : undefined;
   const pins = [
+    claudeSessionId && claudeSessionId !== id ? `TT_CLAUDE_SESSION_ID="${claudeSessionId}"` : '',
     grokSessionId && grokSessionId !== id ? `TT_GROK_SESSION_ID="${grokSessionId}"` : '',
     agySessionId && agySessionId !== id ? `TT_AGY_SESSION_ID="${agySessionId}"` : '',
   ].filter(Boolean).join(' ');
@@ -909,6 +962,14 @@ function recapBindId(r: Recap): string | undefined {
 }
 
 function recapOptions(id: string, m?: SessionMeta): RecapOptions {
+  // Claude's own PID record names the exact live conversation, pinned to this tab or not. Exact and probe-free.
+  const running = sessionSnapshot.find(session => session.id === id.slice(0, 8));
+  if (running?.agentCommand === 'claude' && running.claudeSessionId) return { cwd: m?.cwd, claudeSessionId: running.claudeSessionId };
+  // When no other agent runs there now, the conversation observed live most recently wins over older bindings;
+  // a running foreign agent is identified by the live probes below exactly as before.
+  const foreignLive = !!running?.agentCommand && running.agentCommand !== 'claude';
+  const active = m && !foreignLive ? activeBoundAgent(m) : undefined;
+  if (m && active) return storedRecapOptions(m, active);
   const modern = liveCodexThreadId(id);
   if (modern) return { preferCodex: true, codexSessionId: modern, codexHome: cachedCodexThread(modern)?.codexHome, cwd: m?.cwd };
   const liveAgy = liveAgyTranscript(id);
@@ -933,7 +994,22 @@ function recapOptions(id: string, m?: SessionMeta): RecapOptions {
   if (m?.codexSessionId || m?.recapAgent === 'codex' || m?.agent === 'codex') {
     return { cwd: m?.cwd, preferCodex: true, codexSessionId: m?.codexSessionId ?? m?.recapSessionId, codexHome: m?.codexHome };
   }
-  return {};
+  return m?.claudeSessionId ? { cwd: m.cwd, claudeSessionId: m.claudeSessionId } : {};
+}
+
+/** Options for one agent's saved exact conversation in this tab. */
+function storedRecapOptions(m: SessionMeta, kind: AgentKind): RecapOptions {
+  const sessionId = boundSessionId(m, kind);
+  if (kind === 'claude') return { cwd: m.cwd, claudeSessionId: sessionId };
+  if (kind === 'agy') return { cwd: m.cwd, preferAgy: true, agySessionId: sessionId };
+  if (kind === 'grok') return { cwd: m.cwd, preferGrok: true, grokSessionId: sessionId };
+  return { cwd: m.cwd, preferCodex: true, codexSessionId: sessionId, codexHome: m.codexHome };
+}
+
+/** The Claude conversation a tab holds: the bound one when Claude is its conversation, else its own PTT id. */
+function claudeConversationId(id: string, meta?: SessionMeta): string {
+  const bound = meta && conversationKind(meta) === 'claude' ? meta.claudeSessionId : undefined;
+  return bound && UUID_ID.test(bound) ? bound : id;
 }
 
 function rememberRecapSource(id: string, meta: SessionMeta, opts: RecapOptions, source?: RecapSource, sessionId?: string): void {
@@ -956,6 +1032,10 @@ function rememberRecapSource(id: string, meta: SessionMeta, opts: RecapOptions, 
   } else if (source === 'claude') {
     meta.recapAgent = 'claude';
     meta.recapSessionId = undefined;
+    if (opts.claudeSessionId && meta.claudeSessionId !== opts.claudeSessionId) {
+      meta.claudeSessionId = opts.claudeSessionId;
+      rememberClaudeLink(id, opts.claudeSessionId);
+    }
   }
 }
 
@@ -975,27 +1055,33 @@ async function regenerateChat(node?: Node): Promise<void> {
   if (!node || node.kind !== 'tab') return;
   const meta = store.meta(node.id);
   if (!meta) return;
-  await vscode.window.withProgress(
-    { location: vscode.ProgressLocation.Notification, title: `✨ Recapping “${meta.title}”…` },
-    async () => {
-      await refreshCodexThreads(true).catch(() => undefined);
-      const opts = recapOptions(node.id, meta);
-      const failures: string[] = [];
-      const r = await generateRecap(node.id, recapGenerationOptions(opts, (message) => failures.push(message)));
-      if (!r) {
-        vscode.window.showWarningMessage(`Could not generate name + recap. ${failures.join('; ')}. See the Persistent Terminal Tabs output for details.`);
-        return;
-      }
-      if (r.recap) meta.recap = r.recap;
-      rememberRecapSource(node.id, meta, opts, r.source, recapBindId(r));
-      meta.recapAt = transcriptMtime(node.id, recapOptions(node.id, meta));
-      if (r.title && !meta.titleLocked) meta.title = r.title; // never clobber a manual name
-      store.save();
-      tree?.refresh();
-      void relabelTerminal(node.id); // update the live tab name too if it's open
-      log(`✨ recapped ${node.id.slice(0, 8)} → “${meta.title}”`);
-    },
-  );
+  // The fresh snapshot below may bind this tab; its automatic recap must not race this explicit one.
+  const guarded = !autoRecapping.has(node.id);
+  if (guarded) autoRecapping.add(node.id);
+  try {
+    await vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Notification, title: `✨ Recapping “${meta.title}”…` },
+      async () => {
+        await refreshCodexThreads(true).catch(() => undefined);
+        await refreshAlive().catch(() => false);
+        const opts = recapOptions(node.id, meta);
+        const failures: string[] = [];
+        const r = await generateRecap(node.id, recapGenerationOptions(opts, (message) => failures.push(message)));
+        if (!r) {
+          vscode.window.showWarningMessage(`Could not generate name + recap. ${failures.join('; ')}. See the Persistent Terminal Tabs output for details.`);
+          return;
+        }
+        if (r.recap) meta.recap = r.recap;
+        rememberRecapSource(node.id, meta, opts, r.source, recapBindId(r));
+        meta.recapAt = transcriptMtime(node.id, recapOptions(node.id, meta));
+        if (r.title && !meta.titleLocked) meta.title = r.title; // never clobber a manual name
+        store.save();
+        tree?.refresh();
+        void relabelTerminal(node.id); // update the live tab name too if it's open
+        log(`✨ recapped ${node.id.slice(0, 8)} → “${meta.title}”`);
+      },
+    );
+  } finally { if (guarded) autoRecapping.delete(node.id); }
 }
 
 /** Ids currently being auto-recapped — so a rapid re-open (or the catch-up render) can't spawn a second claude. */
@@ -1004,8 +1090,11 @@ let autoRecapTail: Promise<void> = Promise.resolve();
 
 /** Automatic maintenance uses established identity only; expensive live discovery belongs to explicit recap. */
 function automaticRecapOptions(id: string, meta: SessionMeta): RecapOptions | undefined {
-  const live = sessionSnapshot.find(session => session.id === id.slice(0, 8))?.agentCommand;
-  const kind = live ?? (meta.agySessionId ? 'agy' : meta.grokSessionId ? 'grok' : meta.codexSessionId ? 'codex' : meta.recapAgent ?? meta.agent ?? 'claude');
+  const snapshot = sessionSnapshot.find(session => session.id === id.slice(0, 8));
+  const live = snapshot?.agentCommand;
+  if (live === 'claude' && snapshot?.claudeSessionId) return { cwd: meta.cwd, claudeSessionId: snapshot.claudeSessionId };
+  const kind = live ?? activeBoundAgent(meta) ??
+    (meta.agySessionId ? 'agy' : meta.grokSessionId ? 'grok' : meta.codexSessionId ? 'codex' : meta.recapAgent ?? meta.agent ?? 'claude');
   if (kind === 'codex') {
     const codexSessionId = meta.codexSessionId ?? (meta.recapAgent === 'codex' ? meta.recapSessionId : undefined);
     return codexSessionId ? { cwd: meta.cwd, preferCodex: true, codexSessionId, codexHome: meta.codexHome } : undefined;
@@ -1018,7 +1107,7 @@ function automaticRecapOptions(id: string, meta: SessionMeta): RecapOptions | un
     const agySessionId = meta.agySessionId ?? (meta.recapAgent === 'agy' ? meta.recapSessionId : undefined);
     return agySessionId ? { cwd: meta.cwd, preferAgy: true, agySessionId } : undefined;
   }
-  return kind === 'claude' ? { cwd: meta.cwd } : undefined;
+  return kind === 'claude' ? { cwd: meta.cwd, claudeSessionId: meta.claudeSessionId } : undefined;
 }
 
 /**
@@ -1294,6 +1383,9 @@ function canAutoSuspendSession(session: TmuxSessionInfo): boolean {
   const full = store.allIds().find((id) => id.slice(0, 8) === session.id);
   const meta = full ? store.meta(full) : undefined;
   if (!full || !meta) return false;
+  // A cold resume reopens the bound conversation, so the Claude chat running now must already be that one.
+  if (session.agentCommand === 'claude' && session.claudeSessionId && session.claudeSessionId !== (meta.claudeSessionId ?? full)) return false;
+  if (activeBoundAgent(meta) === 'claude') return hasTranscript(claudeConversationId(full, meta), meta.cwd);
   const grokId = meta.grokSessionId ?? (meta.agent === 'grok' || meta.recapAgent === 'grok' ? meta.recapSessionId : undefined);
   if (/\bgrok\b/i.test(session.command) || meta.agent === 'grok' || meta.recapAgent === 'grok' || !!meta.grokSessionId) {
     // Unbound live Grok (typed into a Claude-labelled tab) is not safely cold-resumable by PTT id.
