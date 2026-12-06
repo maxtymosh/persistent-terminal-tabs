@@ -1,0 +1,27 @@
+# Public 1.5.9 qualification
+
+5 Dec, 2026. Owner: Max Tymoshyn. Reviewer: Claude (Opus 5.5) owning-session self-review for Max Tymoshyn; no independent reviewer is claimed. Authority: "okay then finish it", answering the question whether to publish 1.5.9 as a public GitHub release with the README download link updated. Target: GitHub public latest release v1.5.9 in the intentionally personal repository. No Marketplace publication or repeat desktop installation.
+
+## Complete inclusion inventory
+
+Previous public v1.5.8 targets `872836388b76474d1a956d6273c591cf1a90643b`. Every commit since then:
+
+- `22ec17a` and PR #11 merge `e9672c9`: 1.5.8 delivery records only (public release record, its verification and gate).
+- `4b2042d`, `5b90b0a` and PR #12 merge `5a67503`: TASK-030. Each running Claude chat is bound to its exact conversation from Claude's validated process record and used for name/recap, automatic naming, labels, cold restore, folder reconcile and suspend safety. Version 1.5.9, regression tests, verification and gate.
+- This release: `6435e42` points the README, install prompt and release notes at 1.5.9; the qualification commit adds this record, its gate and the public release entry. No unmerged runtime change or data migration is included.
+
+Review: [TASK-030 verification](claude-identity-verification.md) covers the diagnosis, source review findings, ownership, preservation, error handling, dependency audit and native acceptance. PR #12 Quality run 47553160983 and main Quality run 47553313154 passed. The release claim `public-extension-release` is held on `release/ptt-159` in the existing checkout; no linked worktree. Review of release URLs, version references, artifact contents and limits found one documentation defect: the release notes and install prompt told users to run "Developer: Restart Extensions", which is a notification button label, not a Command Palette command. VS Code 1.145.2 registers `workbench.action.restartExtensionHost` as "Developer: Restart Extension Host"; the public notes and prompt now name it. No blocking issue remains.
+
+## Combined acceptance and equivalence
+
+On this exact tree, Node 22.22.2: `npm run check` passes strict types, zero-warning lint, 86 of 86 tests and the audit admission (no high or critical advisory; the twelve moderate development-only entries disclosed in TASK-030 are unchanged, since no dependency changed). Package verification passes manifest, version, public allowlist and all 19 compiled runtime module bytes. `npm run release:check` runs as admission against this record.
+
+Native proof from TASK-030: actual VS Code 1.145.2 on macOS 26.6 (25G72) arm64 with an isolated profile, home, extensions directory and tmux socket, inert `claude` fixtures carrying Claude's process records and a controlled provider CLI. Shipped 1.5.8 reproduced the reported toast and failed the five identity journeys; frozen 1.5.9 `e13aa5ff…` passed all seven: automatic naming, ✨ with nothing at the PTT id, ✨ with an older chat at the PTT id, a Codex tab now running Claude, cold restore, status dots and unchanged pane PIDs. Max's real tmux server kept the same panes throughout.
+
+Public VSIX SHA-256 `f8c57ebec4b0e2d5b0295e68a212a656f2a0173e1aa8de39c2496a2d39013141`, packaged from `6435e42`. Compared entry by entry with the native-qualified installed VSIX `e13aa5ffc97f9fae18f6087d5b5473a112c6e272ab40784492f13314d389ab83`: the same 29 entries, and only `extension/readme.md` differs, in exactly its two download lines (1.5.8 to 1.5.9). All 19 runtime modules, the manifest, changelog, status guide, media and every other entry are identical. vsce rewrites relative README links to absolute GitHub links in both builds; with that rewrite reversed, the packaged README equals the committed one. Native proof is reused explicitly for this unchanged runtime; no new UI run or provider authentication test is claimed. Max's default profile already has the identical runtime installed (TASK-030 delivery checked all 27 extension files; `package.json` differs only by the installer's `__metadata`), so it is not reinstalled.
+
+Bundle SHA-256 `a09ed4aa076a32825652a4b222f2da29746ae18bb25dbab594b9bdcc7a00195d`: VSIX, README, install prompt (`401164e9cf47554a681631bf958591d4a79a68baaec2cf442be3930bca92f831`), release notes, changelog, status guide and per-file checksums. All six inner checksums, the outer checksums and the nested VSIX identity pass. The four public assets are the VSIX, ZIP, install prompt and outer checksum file. Frozen bytes and evidence live in the common Git artifact store at `norml/qa/public-159/`, outside regenerating output. No Drive build artifacts.
+
+Limits carried from TASK-030: a chat must be seen running once with 1.5.9 to be matched, so 19 of Max's tabs whose chats had already ended stay unbound; reopened chats start through the default `claude` command; Claude Code builds without the process registry produce no binding. Max's loaded-version confirmation (Developer: Restart Extension Host) is pending and separate from publication. TASK-024 normal-workload acceptance and Marketplace publisher authentication remain outside this release.
+
+Separate release verdict: Ship after required exact-head CI and guarded integration. Publication must use the frozen assets, verify all anonymous download hashes, API digests, the nested VSIX and both checksum layers, then record the actual tag, target and outcome.
