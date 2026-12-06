@@ -2,6 +2,11 @@
 
 Owner: Max Tymoshyn. Explicit user choice: transfer the existing repository to maxtymosh, without creating another public repository.
 
+## 1.5.9 — qualified 5 Dec, 2026
+
+- Max authorized the public update after the local TASK-030 install ("okay then finish it"). Includes PR #12's exact Claude conversation binding for chats started with account launchers or `command claude`; [complete inventory and qualification](../../docs/development/public-159-verification.md).
+- All 19 runtime modules match the native-qualified installed 1.5.9; only the packaged README's two download lines differ. Public download instructions, install prompt and bundle now target 1.5.9. Publication and anonymous read-back follow guarded integration. Max's loaded-version confirmation and Marketplace publisher authentication remain separate.
+
 ## 1.5.8 — published December 2, 2026
 
 - Max requested updating the public version after the local repair. Includes PR #9's Codex naming recovery and project-only idle indicators; [complete inventory and qualification](../../docs/development/public-158-verification.md).

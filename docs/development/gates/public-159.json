@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "task": "public-159",
+  "scope": "Publish qualified TASK-030 Claude conversation repair as GitHub public 1.5.9; docs-only package difference",
+  "reviewer": "Claude (Opus 5.5) owning-session self-review for Max Tymoshyn",
+  "verdict": "Ship",
+  "baseRevision": "5a67503256942c292c6038c94dc362603580aa31",
+  "sourceSha256": "eccbfa5e501c5881bc121adade7607ff264cc04a38fee299289a07126142a7c9",
+  "checks": {
+    "review": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-159-verification.md",
+        "sha256": "7909aacc41ad7563acf45b6ac2ef441799fa82138465819439215b7d895c2f87"
+      }
+    },
+    "tests": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-159-verification.md",
+        "sha256": "7909aacc41ad7563acf45b6ac2ef441799fa82138465819439215b7d895c2f87"
+      }
+    },
+    "behavior": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-159-verification.md",
+        "sha256": "7909aacc41ad7563acf45b6ac2ef441799fa82138465819439215b7d895c2f87"
+      }
+    },
+    "dependencyAudit": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-159-verification.md",
+        "sha256": "7909aacc41ad7563acf45b6ac2ef441799fa82138465819439215b7d895c2f87"
+      }
+    },
+    "maps": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-159-verification.md",
+        "sha256": "7909aacc41ad7563acf45b6ac2ef441799fa82138465819439215b7d895c2f87"
+      }
+    },
+    "ownership": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-159-verification.md",
+        "sha256": "7909aacc41ad7563acf45b6ac2ef441799fa82138465819439215b7d895c2f87"
+      }
+    },
+    "acceptance": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-159-verification.md",
+        "sha256": "7909aacc41ad7563acf45b6ac2ef441799fa82138465819439215b7d895c2f87"
+      }
+    }
+  },
+  "releaseVerdict": "Ship",
+  "nativeQA": {
+    "status": "pass",
+    "evidence": {
+      "path": "docs/development/public-159-verification.md",
+      "sha256": "7909aacc41ad7563acf45b6ac2ef441799fa82138465819439215b7d895c2f87"
+    }
+  },
+  "releaseEvidence": {
+    "path": "docs/development/public-159-verification.md",
+    "sha256": "7909aacc41ad7563acf45b6ac2ef441799fa82138465819439215b7d895c2f87"
+  }
+}
