@@ -2,10 +2,11 @@
 
 Owner: Max Tymoshyn. Explicit user choice: transfer the existing repository to maxtymosh, without creating another public repository.
 
-## 1.5.9 — qualified 5 Dec, 2026
+## 1.5.9 — published 5 Dec, 2026
 
 - Max authorized the public update after the local TASK-030 install ("okay then finish it"). Includes PR #12's exact Claude conversation binding for chats started with account launchers or `command claude`; [complete inventory and qualification](../../docs/development/public-159-verification.md).
-- All 19 runtime modules match the native-qualified installed 1.5.9; only the packaged README's two download lines differ. Public download instructions, install prompt and bundle now target 1.5.9. Publication and anonymous read-back follow guarded integration. Max's loaded-version confirmation and Marketplace publisher authentication remain separate.
+- Published [GitHub release 1.5.9](https://github.com/maxtymosh/persistent-terminal-tabs/releases/tag/v1.5.9) at 2026-12-06T01:50:50Z, targeting `552fd58bd10119ffb79aafdb07ebc45b9cb681d2` after PR #13 and required Quality runs 47594978066/47595078973 passed. All four assets downloaded anonymously, matched local frozen bytes and API digests, and passed outer/nested checksum and nested VSIX verification. The latest-release link resolves to v1.5.9.
+- Public VSIX SHA-256: `f8c57ebec4b0e2d5b0295e68a212a656f2a0173e1aa8de39c2496a2d39013141`. All 19 runtime modules and the manifest match the native-qualified 1.5.9 installed on Max's desktop; only the packaged README's two download lines differ. No repeat desktop installation or session restart. Max's loaded-version confirmation (Developer: Restart Extension Host) and Marketplace publisher authentication remain separate.
 
 ## 1.5.8 — published December 2, 2026
 

@@ -4,56 +4,56 @@
   "scope": "Publish qualified TASK-030 Claude conversation repair as GitHub public 1.5.9; docs-only package difference",
   "reviewer": "Claude (Opus 5.5) owning-session self-review for Max Tymoshyn",
   "verdict": "Ship",
-  "baseRevision": "5a67503256942c292c6038c94dc362603580aa31",
-  "sourceSha256": "eccbfa5e501c5881bc121adade7607ff264cc04a38fee299289a07126142a7c9",
+  "baseRevision": "552fd58bd10119ffb79aafdb07ebc45b9cb681d2",
+  "sourceSha256": "ee2fd078210637a4d53df3f70a62e76a83b8c6026e5767d06a98a3b0f96ee721",
   "checks": {
     "review": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-159-verification.md",
-        "sha256": "7909aacc41ad7563acf45b6ac2ef441799fa82138465819439215b7d895c2f87"
+        "sha256": "f97d3678313465a14445e50f4d7b0e9a82b7793b2708c89ed8b180f0b2515200"
       }
     },
     "tests": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-159-verification.md",
-        "sha256": "7909aacc41ad7563acf45b6ac2ef441799fa82138465819439215b7d895c2f87"
+        "sha256": "f97d3678313465a14445e50f4d7b0e9a82b7793b2708c89ed8b180f0b2515200"
       }
     },
     "behavior": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-159-verification.md",
-        "sha256": "7909aacc41ad7563acf45b6ac2ef441799fa82138465819439215b7d895c2f87"
+        "sha256": "f97d3678313465a14445e50f4d7b0e9a82b7793b2708c89ed8b180f0b2515200"
       }
     },
     "dependencyAudit": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-159-verification.md",
-        "sha256": "7909aacc41ad7563acf45b6ac2ef441799fa82138465819439215b7d895c2f87"
+        "sha256": "f97d3678313465a14445e50f4d7b0e9a82b7793b2708c89ed8b180f0b2515200"
       }
     },
     "maps": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-159-verification.md",
-        "sha256": "7909aacc41ad7563acf45b6ac2ef441799fa82138465819439215b7d895c2f87"
+        "sha256": "f97d3678313465a14445e50f4d7b0e9a82b7793b2708c89ed8b180f0b2515200"
       }
     },
     "ownership": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-159-verification.md",
-        "sha256": "7909aacc41ad7563acf45b6ac2ef441799fa82138465819439215b7d895c2f87"
+        "sha256": "f97d3678313465a14445e50f4d7b0e9a82b7793b2708c89ed8b180f0b2515200"
       }
     },
     "acceptance": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-159-verification.md",
-        "sha256": "7909aacc41ad7563acf45b6ac2ef441799fa82138465819439215b7d895c2f87"
+        "sha256": "f97d3678313465a14445e50f4d7b0e9a82b7793b2708c89ed8b180f0b2515200"
       }
     }
   },
@@ -62,11 +62,11 @@
     "status": "pass",
     "evidence": {
       "path": "docs/development/public-159-verification.md",
-      "sha256": "7909aacc41ad7563acf45b6ac2ef441799fa82138465819439215b7d895c2f87"
+      "sha256": "f97d3678313465a14445e50f4d7b0e9a82b7793b2708c89ed8b180f0b2515200"
     }
   },
   "releaseEvidence": {
     "path": "docs/development/public-159-verification.md",
-    "sha256": "7909aacc41ad7563acf45b6ac2ef441799fa82138465819439215b7d895c2f87"
+    "sha256": "f97d3678313465a14445e50f4d7b0e9a82b7793b2708c89ed8b180f0b2515200"
   }
 }
