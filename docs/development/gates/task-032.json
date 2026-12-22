@@ -1,0 +1,72 @@
+{
+  "sourceSha256": "b0e2db0dcbef4b235988a5234776c35d0780469410d302ef61516279f7b944af",
+  "schema": 1,
+  "task": "TASK-032",
+  "scope": "Terminal focus during recap and restore, local desktop 1.6.1",
+  "reviewer": "Codex owning-session self-review for Max Tymoshyn",
+  "verdict": "Ship",
+  "baseRevision": "4a580de58d8167f624f4003cff51f8dc92f688cb",
+  "checks": {
+    "review": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/focus-verification.md",
+        "sha256": "c75e73b79e6363144507d29cc8e19ee32013fb1f6dc0f489707c937a8dd5ba51"
+      }
+    },
+    "tests": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/focus-verification.md",
+        "sha256": "c75e73b79e6363144507d29cc8e19ee32013fb1f6dc0f489707c937a8dd5ba51"
+      }
+    },
+    "behavior": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/focus-verification.md",
+        "sha256": "c75e73b79e6363144507d29cc8e19ee32013fb1f6dc0f489707c937a8dd5ba51"
+      }
+    },
+    "dependencyAudit": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/focus-verification.md",
+        "sha256": "c75e73b79e6363144507d29cc8e19ee32013fb1f6dc0f489707c937a8dd5ba51"
+      }
+    },
+    "maps": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/focus-verification.md",
+        "sha256": "c75e73b79e6363144507d29cc8e19ee32013fb1f6dc0f489707c937a8dd5ba51"
+      }
+    },
+    "ownership": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/focus-verification.md",
+        "sha256": "c75e73b79e6363144507d29cc8e19ee32013fb1f6dc0f489707c937a8dd5ba51"
+      }
+    },
+    "acceptance": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/focus-verification.md",
+        "sha256": "c75e73b79e6363144507d29cc8e19ee32013fb1f6dc0f489707c937a8dd5ba51"
+      }
+    }
+  },
+  "nativeQA": {
+    "status": "pass",
+    "evidence": {
+      "path": "docs/development/focus-verification.md",
+      "sha256": "c75e73b79e6363144507d29cc8e19ee32013fb1f6dc0f489707c937a8dd5ba51"
+    }
+  },
+  "releaseEvidence": {
+    "path": "docs/development/focus-verification.md",
+    "sha256": "c75e73b79e6363144507d29cc8e19ee32013fb1f6dc0f489707c937a8dd5ba51"
+  },
+  "releaseVerdict": "Ship"
+}
