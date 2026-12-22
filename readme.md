@@ -51,7 +51,13 @@ PTT works with terminal-based agents. ChatGPT conversations in a browser and cha
 4. Rename chats and drag them into the order or group you want. Click a group to open its chats. Use **Combine Group into Split View** to share one terminal tab, or **Uncombine Group into Separate Tabs** beside it to return to individual tabs. Both actions are also in the group's right-click menu. Uncombine keeps running terminals alive and leaves closed chats closed; new and reopened chats keep the separate layout until you Combine again.
 5. Close and reopen VS Code. Your saved chats are still in the sidebar. Click one to return to it.
 
-Up to eight saved chats reopen automatically by default. With more chats, PTT shows the saved list and opens them when clicked, avoiding a large memory spike.
+## Restore previous tabs
+
+After a restart, a **purple dot** marks a tab that was open when its tmux session stopped. Click it to reopen one chat. Use **Restore Previous Tabs** in the Sessions toolbar or run **Persistent Terminal Tabs: Restore Previous Tabs** from the Command Palette to reopen the set together. PTT reconnects to surviving sessions and starts missing ones from available history. It leaves open terminals alone and asks before opening more than 12 chats.
+
+PTT remembers open tabs separately for each workspace. Closing a terminal yourself, choosing Suspend or dropping a tab removes it from that set. **Open All** still opens every saved tab. PTT starts tracking when you open a tab or it recognizes a running terminal after upgrade. It cannot reconstruct a session lost before tracking began.
+
+With automatic startup enabled and at most eight saved chats by default, PTT can reopen the previous set automatically when it can verify terminal clients. Older workspaces without a recorded set keep their original startup behavior. Larger workspaces wait for you to choose what to open.
 
 ## What survives closing VS Code?
 
@@ -78,7 +84,7 @@ By default, a closed tmux chat stays running. PTT may suspend a closed, idle, re
 | `terminalTabs.projectSearchRoots` | Additional folders for the project picker |
 | `terminalTabs.autoRecapOnOpen` | Refresh AI recaps when conversations grow |
 
-Blue means verified working. Green means attached, yellow detached, and a grey outline stopped or suspended. A bell means waiting for your input; a filled grey circle means the work state is unknown, not idle. Waiting icons retain green/yellow attachment colors; unknown attachment details are in the tooltip. Status refreshes every eight seconds by default.
+Blue means verified working. Green means attached, yellow detached, purple previously open and stopped, and a grey outline parked. A bell means waiting for your input; a filled grey circle means the work state is unknown, not idle. Waiting icons retain green/yellow attachment colors; unknown attachment details are in the tooltip. Status refreshes every eight seconds by default.
 
 One status engine supports Claude and Codex natively, Gemini CLI through its dynamic title plus registration, while Grok currently stays unknown because its native cancellation signals failed verification. Any other terminal application—including a client using local models—can report the same states through the shared bridge. Unsupported apps remain unknown; CPU usage and screen changes are never treated as proof of work. See [agent status setup and integration](docs/agent-status.md).
 

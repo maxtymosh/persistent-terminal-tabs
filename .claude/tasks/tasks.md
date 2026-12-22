@@ -4,6 +4,8 @@
 
 ## Current repair
 
+- [ ] [P1] [TASK-031] [Recover previously open tabs after tmux loss](items/task-031-recover-open-tabs.md). Desktop activation and normal-workload acceptance tracked separately.
+
 - [ ] [P1] [TASK-030] Name, recap and restore Claude chats started with account launchers by their exact conversation — [task](items/task-030-claude-unpinned-identity.md).
 
 - [ ] [P1] [TASK-029] Repair Codex naming recovery and project-only idle indicators — [task](items/task-029-codex-recap-status.md).

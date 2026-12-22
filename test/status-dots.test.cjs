@@ -101,3 +101,18 @@ test('unknown is filled grey; idle and waiting retain attachment colors', () => 
   state='working';assert.equal(icon().color.id,'charts.blue');
   alive=false;assert.equal(icon().id,'circle-outline');assert.equal(icon().color,undefined);
 });
+
+test('a previously open chat turns purple only when the terminal and tmux are both gone', () => {
+  let open=false, alive=false, remembered=true;
+  const tree=new TabsTree({meta:()=>({title:'test'}),groups:[]},()=>open,()=>{},()=>alive,()=>false,
+    ()=>({state:'idle',source:'test'}),()=>remembered);
+  const icon=()=>tree.getTreeItem({kind:'tab',id:'test',group:'group'}).iconPath;
+  assert.equal(icon().id,'circle-filled');
+  assert.equal(icon().color.id,'charts.purple');
+  alive=true;
+  assert.equal(icon().color.id,'charts.yellow');
+  open=true;
+  assert.equal(icon().color.id,'charts.green');
+  open=alive=remembered=false;
+  assert.equal(icon().id,'circle-outline');
+});

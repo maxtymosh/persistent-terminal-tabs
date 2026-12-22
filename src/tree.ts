@@ -74,6 +74,7 @@ export class TabsTree
     // thinking / running a tool). Overrides 🟢/🟡; implies a live process, so it can't apply to a ⚪ tab.
     private readonly isWorking: (id: string) => boolean = () => false,
     private readonly agentStatus?: (id: string) => AgentStatus,
+    private readonly recoverable: (id: string) => boolean = () => false,
   ) {}
 
   private activeGroup: string | undefined;
@@ -132,11 +133,10 @@ export class TabsTree
     item.id = `tab:${node.id}`;
     item.description = agentDisplayName(meta);
     item.contextValue = 'tab';
-    // Four-state dot: 🔵 Working (agent reports an active turn — beats 🟢/🟡) · 🟢 Open (attached) ·
-    // 🟡 Detached (tmux running in background, click to reattach) · ⚪ Suspended (no tmux — a pointer; click to
-    // cold-resume from transcript).
+    // Live attachment and work evidence take precedence over the saved open set.
     const open = this.isOpen(node.id);
     const detached = !open && this.sessionAlive(node.id);
+    const recover = !open && !detached && this.recoverable(node.id);
     const working = (open || detached) && this.isWorking(node.id);
     const status = (open || detached) ? this.agentStatus?.(node.id) : undefined;
     const detail = status?.state === 'unknown' ? 'Work status unknown — no reliable signal'
@@ -145,6 +145,7 @@ export class TabsTree
     const state = working ? '🔵 Working — agent reports active work'
       : open ? '🟢 Open — terminal attached'
       : detached ? '🟡 Detached — running in background; click to reattach'
+      : recover ? '🟣 Previously open — tmux stopped. Click to reopen from saved history or use Restore Previous Tabs.'
       : '⚪ Suspended — no process; click to resume from transcript';
     // Tooltip: state, then the AI recap (the searchable summary), then the folder. Press ✨ to (re)generate the recap.
     const tip = new vscode.MarkdownString(undefined, true);
@@ -153,8 +154,9 @@ export class TabsTree
     if (meta?.cwd) tip.appendMarkdown(`\`${meta.cwd}\``);
     item.tooltip = tip;
     item.iconPath = new vscode.ThemeIcon(
-      open || detached ? (!working && status?.state === 'waiting' ? 'bell' : 'circle-filled') : 'circle-outline', // filled = a process is running (blue working / green attached / yellow detached)
+      open || detached || recover ? (!working && status?.state === 'waiting' ? 'bell' : 'circle-filled') : 'circle-outline',
       working ? new vscode.ThemeColor('charts.blue')
+        : recover ? new vscode.ThemeColor('charts.purple')
         : status?.state === 'unknown' ? new vscode.ThemeColor('descriptionForeground')
         : open ? new vscode.ThemeColor('charts.green')
         : detached ? new vscode.ThemeColor('charts.yellow')

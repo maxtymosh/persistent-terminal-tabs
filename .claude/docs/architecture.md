@@ -1,6 +1,12 @@
 # Persistent Terminal Tabs — architecture decisions
 
-> Updated: 5 Dec, 2026
+> Updated 22 Dec, 2026
+
+## Recovering open tabs — TASK-031
+
+The optional workspace field `openIds` contains full PTT IDs. A missing field means a legacy workspace, while an empty list means no tabs should reopen. Persist changes through the atomic workspace save on launch, confirmed adoption, user close, manual suspend and drop. Shutdown, unexpected process exit, failed attach, internal layout changes and empty tmux snapshots preserve the set. Live evidence always has priority. Purple requires a remembered tab with no terminal and a successful snapshot showing no session. Filled gray retains its unknown-work meaning.
+
+Restore Previous Tabs uses the existing launch and attach paths, filters by current group order, skips attached and intentionally parked sessions, and leaves existing terminals intact. It yields between launches, checks for shutdown and changes to the set, and confirms large manual batches. The previous automatic startup size limit and legacy startup path remain. Automatic idle eviction can free a process without forgetting an interrupted tab. No provider history, profile, credential or transcript migration is involved.
 
 ## Tree view reveal contract — TASK-028
 
