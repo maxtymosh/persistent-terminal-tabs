@@ -2,6 +2,10 @@
 
 > Updated 22 Dec, 2026
 
+## Terminal input focus — TASK-032
+
+Recaps and renames update the panel without showing a terminal. The native rename command acts on the active terminal. Inactive instances wait in a WeakSet until the user selects them. Resolve the current label from the live mapping at that point. Restoring a batch may reveal the first terminal when none is active. Never reselect it at the end. Explicit new chat requests focus once.
+
 ## Recovering open tabs — TASK-031
 
 The optional workspace field `openIds` contains full PTT IDs. A missing field means a legacy workspace, while an empty list means no tabs should reopen. Persist changes through the atomic workspace save on launch, confirmed adoption, user close, manual suspend and drop. Shutdown, unexpected process exit, failed attach, internal layout changes and empty tmux snapshots preserve the set. Live evidence always has priority. Purple requires a remembered tab with no terminal and a successful snapshot showing no session. Filled gray retains its unknown-work meaning.

@@ -1,3 +1,7 @@
+## 1.6.1 — 22 Dec, 2026
+
+- Keep typing in the selected chat while recaps finish or other chats reopen. The panel shows new titles immediately. Inactive terminals pick up their new titles when selected.
+
 ## 1.6.0 — 22 Dec, 2026
 
 - A purple dot marks previously open tabs after tmux stops. Click one to resume it or use **Restore Previous Tabs** to bring them back together.
