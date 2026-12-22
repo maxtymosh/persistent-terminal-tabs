@@ -701,12 +701,8 @@ async function newChat(agent: AgentKind = 'claude', targetGroup?: string): Promi
   // Open just the new chat: it splits into its group's live split (anchorFor=last keeps order) or opens as a
   // standalone tab. NEVER rerenderFrom here — with the chat pinned to 📥 New (index 0) that would re-open every
   // group below it (a 45-session stampede in lazy mode). Combine the group later to tidy native order if needed.
-  // Reveal AND focus the new pane right away (the hover-split ask) — don't preserve focus on the panel. A
-  // freshly-created terminal isn't reliably focusable in the same tick (VS Code is still wiring up the split),
-  // so re-assert on the next tick too; a double show(false) is harmless if it already has focus.
-  const term = openTerminal(id, meta, false);
-  term.show(false);
-  setTimeout(() => term.show(false), 0);
+  // One explicit focus request. A later tick could override a newer selection.
+  openTerminal(id, meta, false).show(false);
   tree?.refresh();
   log(`✚ added ${id.slice(0, 8)} "${title}" → ${finalGroup} (saved: ${store.allIds().length})`);
 }
@@ -785,14 +781,15 @@ async function restorePrevious(startup = false): Promise<void> {
       if (choice !== 'Restore') return;
     }
     let failed = 0;
-    let first: vscode.Terminal | undefined;
+    let reveal = !startup && !vscode.window.activeTerminal;
     for (const id of ids) {
       if (shuttingDown || store !== workspace) return;
       const meta = store.meta(id);
       if (!meta || !needsRestore(id)) continue;
       try {
         const terminal = openTerminal(id, meta, true);
-        first ??= terminal;
+        if (reveal && !vscode.window.activeTerminal) terminal.show();
+        reveal = false;
       } catch (error) {
         failed++;
         log(`Restore failed for ${id.slice(0, 8)}: ${String(error)}`);
@@ -801,7 +798,6 @@ async function restorePrevious(startup = false): Promise<void> {
       if (ids.length > 1) await new Promise<void>(resolve => setTimeout(resolve, 100));
     }
     if (shuttingDown || store !== workspace) return;
-    if (!startup && first && liveTerminals.has(first)) first.show();
     if (failed) void vscode.window.showWarningMessage(`PTT could not open ${failed} tab(s). They remain saved for retry.`);
     tree?.refresh();
     pokeDots();
@@ -1276,13 +1272,20 @@ async function searchRecaps(): Promise<void> {
   else vscode.window.showInformationMessage(`History · ${pick.hit.id.slice(0, 8)} — ${pick.hit.recap}`);
 }
 
-/** Update an OPEN terminal's native tab name after a title change (best-effort; focuses it briefly). */
+// Native rename targets the active terminal. Remember the object, not a reusable tab ID.
+const pendingLabels = new WeakSet<vscode.Terminal>();
+
+/** Never reveal a terminal to update its name, even momentarily. */
 async function relabelTerminal(id: string): Promise<void> {
   const t = terminalFor(id);
   const meta = store.meta(id);
-  if (!t || !meta) return;
+  if (!t || !meta || shuttingDown) return;
+  if (vscode.window.activeTerminal !== t) {
+    pendingLabels.add(t);
+    return;
+  }
+  pendingLabels.delete(t);
   const label = `${agentDisplayName(meta)} · ${meta.title || id.slice(0, 8)}`;
-  t.show();
   try {
     await vscode.commands.executeCommand('workbench.action.terminal.renameWithArg', { name: label.length > 46 ? label.slice(0, 45) + '…' : label });
   } catch { /* panel label already updated; native name fixes on next render */ }
@@ -1601,17 +1604,7 @@ async function renameTab(node: Node): Promise<void> {
   if (!next || next === current) return;
   if (meta) { meta.title = next; meta.titleLocked = true; } // a manual name locks out auto-recap renaming
   store.save();
-  // rename the live terminal in place (no recreate -> it keeps its native split position)
-  const t = terminalFor(node.id);
-  if (t) {
-    t.show();
-    const label = `${agentDisplayName(meta)} · ${next}`;
-    try {
-      await vscode.commands.executeCommand('workbench.action.terminal.renameWithArg', {
-        name: label.length > 46 ? label.slice(0, 45) + '…' : label,
-      });
-    } catch { /* panel label still updates; next full render fixes the native name */ }
-  }
+  void relabelTerminal(node.id);
   tree?.refresh();
   log(`✎ renamed chat ${node.id.slice(0, 8)} → "${next}"`);
 }
@@ -1802,6 +1795,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     showCollapseAll: false,
   });
 
+  const activeChange = vscode.window.onDidChangeActiveTerminal?.(terminal => {
+    if (!terminal || !pendingLabels.has(terminal)) return;
+    const id = liveTerminals.get(terminal);
+    if (id) void relabelTerminal(id);
+  });
+  if (activeChange) context.subscriptions.push(activeChange);
   context.subscriptions.push(
     out,
     view,

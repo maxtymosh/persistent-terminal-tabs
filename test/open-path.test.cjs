@@ -14,7 +14,7 @@ const {StateStore,workspaceStatePath}=require('./out/state');
 new StateStore(workspaceStatePath(tmp),tmp,{groups:[{name:'Test',layout:separate?'separate':'split',sessionIds:ids}],
  sessions:Object.fromEntries(ids.map((id,i)=>[id,{title:'Task '+i,cwd:'/unmounted/ptt-test-project',agent:'codex',codexSessionId:(scenario.startsWith('profile-bind')||(scenario==='auto-recap'&&i===4))?undefined:'thread-'+i}]))}).save();
 const read=()=>StateStore.forWorkspace(tmp);
-let created=0,destroyed=0,coldProbes=0,coldLaunches=0,attaches=0,liveProbes=0,warnings=0,kills=0,closeHandler,providerCount=0,activeProviders=0,maxProviders=0;
+let onActive;const renamed=[];let created=0,destroyed=0,coldProbes=0,coldLaunches=0,attaches=0,liveProbes=0,warnings=0,kills=0,closeHandler,providerCount=0,activeProviders=0,maxProviders=0;
 const providers=[],terminals=[],nativeGroups=[],handlers=new Map();const d={dispose(){}};
 const initial=['auto-recap','live-reattach','attach-failed'].includes(scenario)?[]:ids.filter((id,i)=>scenario==='group-append'?i<49:i!==25);
 function makeTerminal(id,pid){
@@ -26,8 +26,8 @@ const originals=new Map(terminals.map(t=>[t.id,t]));
 const vscode={extensions:{getExtension:()=>undefined},EventEmitter:class{event=()=>d;fire(){}},
  TerminalExitReason:{Process:2,User:3},StatusBarAlignment:{Right:1},Uri:{file:fsPath=>({fsPath,scheme:'file'}),parse:s=>({toString:()=>s})},
  workspace:{workspaceFolders:[{uri:{scheme:'file',fsPath:tmp}}],getConfiguration:()=>({get:(key,fallback)=>key==='closeToDrop'?scenario==='attach-failed':key==='autoRecapOnOpen'?scenario==='auto-recap':key==='autoSuspendHours'?0:fallback})},
- commands:{registerCommand:(id,fn)=>{handlers.set(id,fn);return d},executeCommand:async()=>{}},
- window:{terminals,createOutputChannel:()=>({appendLine(){},show(){}}),createStatusBarItem:()=>({show(){}}),createTreeView:()=>({selection:[],onDidChangeSelection:()=>d}),registerFileDecorationProvider:()=>d,onDidOpenTerminal:()=>d,onDidCloseTerminal:fn=>{closeHandler=fn;return d},
+ commands:{registerCommand:(id,fn)=>{handlers.set(id,fn);return d},executeCommand:async(name,arg)=>{if(name==='workbench.action.terminal.renameWithArg')renamed.push([vscode.window.activeTerminal.id,arg.name])}},
+ window:{terminals,onDidChangeActiveTerminal:fn=>{onActive=fn;return d},createOutputChannel:()=>({appendLine(){},show(){}}),createStatusBarItem:()=>({show(){}}),createTreeView:()=>({selection:[],onDidChangeSelection:()=>d}),registerFileDecorationProvider:()=>d,onDidOpenTerminal:()=>d,onDidCloseTerminal:fn=>{closeHandler=fn;return d},
  showInformationMessage(){},showWarningMessage:async()=>{warnings++;return 'Open all'},
  createTerminal:opts=>{created++;const id=opts.shellArgs.at(-1).replace(/^tt-/,'');const full=ids.find(x=>x.startsWith(id));assert.ok(full);const t=makeTerminal(full,900+created);t.options=opts;terminals.push(t);const parent=opts.location?.parentTerminal;if(parent){const g=nativeGroups.find(g=>g.includes(parent));assert.ok(g);g.splice(g.indexOf(parent)+1,0,t)}else nativeGroups.push([t]);return t}}};
 const originalLoad=Module._load;
@@ -69,6 +69,11 @@ async function flushUntil(predicate){for(let i=0;i<100&&!predicate();i++){const 
   for(let i=0;i<4;i++){await flushUntil(()=>providers.length===1);assert.equal(activeProviders,1);providers.shift()();await Promise.resolve()}
   await flushUntil(()=>read().meta(ids[3]).recapAt===100);
   for(let i=0;i<30;i++){const at=timers.findIndex(t=>t.ms===0);if(at>=0)timers.splice(at,1)[0].fn();await Promise.resolve()}
+  assert.equal(vscode.window.activeTerminal.id,ids[4],'late recaps must leave keyboard input in the most recently selected chat');
+  assert.equal(read().meta(ids[0]).title,'Updated','background naming must still finish');
+  assert.deepEqual(renamed,[],'a background result must not rename the active chat');
+  terminals[0].show();onActive(terminals[0]);onActive(terminals[0]);
+  assert.deepEqual(renamed,[[ids[0],'Codex · Updated']],'apply the deferred name once on selection');
   assert.equal(providerCount,4,'unbound foreign chat must not guess a recap source');assert.equal(maxProviders,1,'automatic providers must be globally serialized');
   await call('openTab',ids[5]);await call('openTab',ids[6]);await flushUntil(()=>providers.length===1);
   ext.deactivate();providers.shift()();for(let i=0;i<30;i++){const at=timers.findIndex(t=>t.ms===0);if(at>=0)timers.splice(at,1)[0].fn();await Promise.resolve()}

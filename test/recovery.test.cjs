@@ -56,7 +56,7 @@ async function start({live = [], adopted, auto = false, fail = false, closeToDro
       createTerminal(opts){
         const [action,id] = opts.shellArgs;
         if(control.failTab===id)throw Error('terminal unavailable');
-        const t={action,id,opts,show(){},dispose(){terminals.splice(terminals.indexOf(t),1)}};
+        const t={action,id,opts,show(){vscode.window.activeTerminal=t;control.focus=id},dispose(){terminals.splice(terminals.indexOf(t),1)}};
         terminals.push(t);
         return t;
       }}
@@ -106,6 +106,7 @@ test('abrupt loss persists open tabs before shutdown and excludes closed, suspen
   for(const id of [b,c,f])assert.equal(next.icon(id).id,'circle-outline');
   await next.call('openTab',a);
   await Promise.all([next.call('restorePrevious'),next.call('restorePrevious')]);
+  assert.equal(next.control.focus,a,'restoring other chats cannot take input away from an open chat');
   assert.deepEqual(next.terminals.map(t=>t.id),[a,d,e]);
   assert.equal(next.terminals[1].opts.location.parentTerminal,next.terminals[0]);
   await next.call('restorePrevious');
