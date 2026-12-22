@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "task": "TASK-031",
+  "scope": "Workspace open-tab recovery and local desktop 1.6.0",
+  "reviewer": "Codex owning-session self-review for Max Tymoshyn",
+  "verdict": "Ship",
+  "baseRevision": "0629af5326b537cfbc52452bb9fb2b54e8d422c4",
+  "sourceSha256": "59dd4a164525cc95cf2c16208ea74b937b34467d07b8fded8fe54ab97cf1aed4",
+  "checks": {
+    "review": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/recovery-verification.md",
+        "sha256": "c2d6f52da9270facc62041020297f2bebef5ed88e401eeb0d39c90cc88fdf740"
+      }
+    },
+    "tests": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/recovery-verification.md",
+        "sha256": "c2d6f52da9270facc62041020297f2bebef5ed88e401eeb0d39c90cc88fdf740"
+      }
+    },
+    "behavior": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/recovery-verification.md",
+        "sha256": "c2d6f52da9270facc62041020297f2bebef5ed88e401eeb0d39c90cc88fdf740"
+      }
+    },
+    "dependencyAudit": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/recovery-verification.md",
+        "sha256": "c2d6f52da9270facc62041020297f2bebef5ed88e401eeb0d39c90cc88fdf740"
+      }
+    },
+    "maps": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/recovery-verification.md",
+        "sha256": "c2d6f52da9270facc62041020297f2bebef5ed88e401eeb0d39c90cc88fdf740"
+      }
+    },
+    "ownership": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/recovery-verification.md",
+        "sha256": "c2d6f52da9270facc62041020297f2bebef5ed88e401eeb0d39c90cc88fdf740"
+      }
+    },
+    "acceptance": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/recovery-verification.md",
+        "sha256": "c2d6f52da9270facc62041020297f2bebef5ed88e401eeb0d39c90cc88fdf740"
+      }
+    }
+  },
+  "nativeQA": {
+    "status": "pass",
+    "evidence": {
+      "path": "docs/development/recovery-verification.md",
+      "sha256": "c2d6f52da9270facc62041020297f2bebef5ed88e401eeb0d39c90cc88fdf740"
+    }
+  },
+  "releaseEvidence": {
+    "path": "docs/development/recovery-verification.md",
+    "sha256": "c2d6f52da9270facc62041020297f2bebef5ed88e401eeb0d39c90cc88fdf740"
+  },
+  "releaseVerdict": "Ship"
+}

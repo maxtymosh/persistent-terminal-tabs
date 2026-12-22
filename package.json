@@ -2,7 +2,7 @@
   "name": "persistent-terminal-tabs",
   "displayName": "Persistent Terminal Tabs",
   "description": "Keep Claude and Codex terminal chats organized in saved groups. Reconnect to live sessions after reopening VS Code with tmux.",
-  "version": "1.5.9",
+  "version": "1.6.0",
   "publisher": "maxtymosh",
   "author": "Max Tymoshyn",
   "license": "MIT",
@@ -62,6 +62,11 @@
       ]
     },
     "commands": [
+      {
+        "command": "terminalTabs.restorePrevious",
+        "title": "Persistent Terminal Tabs: Restore Previous Tabs",
+        "icon": "$(window)"
+      },
       {
         "command": "terminalTabs.openAll",
         "title": "Persistent Terminal Tabs: Open All",
@@ -223,9 +228,14 @@
           "group": "navigation@1"
         },
         {
-          "command": "terminalTabs.openAll",
+          "command": "terminalTabs.restorePrevious",
           "when": "view == terminalTabs.tree",
           "group": "navigation@2"
+        },
+        {
+          "command": "terminalTabs.openAll",
+          "when": "view == terminalTabs.tree",
+          "group": "navigation@2.5"
         },
         {
           "command": "terminalTabs.refresh",
@@ -404,7 +414,7 @@
         "terminalTabs.openOnStartup": {
           "type": "boolean",
           "default": true,
-          "description": "Reopen saved tabs when the window starts. Above 'autoOpenLimit' tabs this becomes lazy — the panel is shown but chats open on click (so 40+ sessions don't all load at once and OOM the machine)."
+          "description": "Reopen previously open tmux tabs when the window starts. Older workspaces without a recorded open set use all saved tabs. Above 'autoOpenLimit' tabs this becomes lazy — the panel is shown but chats open on click (so 40+ sessions don't all load at once and OOM the machine)."
         },
         "terminalTabs.autoOpenLimit": {
           "type": "number",
@@ -541,7 +551,7 @@
     "@eslint/js": "10.0.1",
     "@types/node": "^20.11.0",
     "@types/vscode": "^1.85.0",
-    "@vscode/vsce": "^3.2.0",
+    "@vscode/vsce": "4.1.1",
     "eslint": "10.14.0",
     "fflate": "0.8.2",
     "globals": "16.5.0",

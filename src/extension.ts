@@ -32,7 +32,6 @@ let tree: TabsTree;
 let out: vscode.OutputChannel;
 let shuttingDown = false;
 let counter = 0;
-const attachOnlyTerminals = new WeakSet<vscode.Terminal>();
 const liveTerminals = new Map<vscode.Terminal, string>();          // terminal -> session id
 const pendingDrops = new Map<string, ReturnType<typeof setTimeout>>(); // id -> debounce timer
 const STARTUP_GRACE_MS = 1500;
@@ -64,17 +63,17 @@ function diag(line: string): void {
  * this instant (a reset we haven't accounted for) despite the activate snapshot. Never throws.
  */
 function diagDots(when: string): void {
-  let open = 0, detached = 0, suspended = 0, working = 0;
+  let open = 0, detached = 0, stopped = 0, suspended = 0, working = 0;
   const ex: string[] = [];
   for (const id of store.allIds()) {
     const o = isOpen(id) || attachedIds.has(id.slice(0, 8));
     const d = !o && sessionAliveCached(id);
     const w = (o || d) && isWorkingCached(id);
     if (w) working++;
-    if (o) open++; else if (d) detached++; else suspended++;
-    if (ex.length < 8) ex.push(`${id.slice(0, 8)}:${w ? 'W' : o ? 'O' : d ? 'D' : 'S'}`);
+    if (o) open++; else if (d) detached++; else if (recoverable(id)) stopped++; else suspended++;
+    if (ex.length < 8) ex.push(`${id.slice(0, 8)}:${w ? 'W' : o ? 'O' : d ? 'D' : recoverable(id) ? 'R' : 'S'}`);
   }
-  diag(`dots@${when} aliveIds=${aliveIds.size} working=${working} liveTerms=${liveTerminals.size} saved=${store.allIds().length} → open=${open} detached=${detached} suspended=${suspended} | ${ex.join(' ')}`);
+  diag(`dots@${when} aliveIds=${aliveIds.size} working=${working} liveTerms=${liveTerminals.size} saved=${store.allIds().length} → open=${open} detached=${detached} recoverable=${stopped} suspended=${suspended} | ${ex.join(' ')}`);
   // DEEP DUMP: the actual in-memory string values, so an id-format mismatch between the cache and the saved ids
   // (which is logically impossible from the code, yet the counts say it's happening) is exposed verbatim. Prints
   // what aliveIds holds, what a FRESH listSessions returns, the first saved id + its slice, and a direct has().
@@ -144,6 +143,21 @@ function isOpen(id: string): boolean {
   for (const v of liveTerminals.values()) if (v === id) return true;
   return false;
 }
+function trackTerminal(terminal: vscode.Terminal, id: string): void {
+  const pending = pendingDrops.get(id);
+  if (pending !== undefined) { clearTimeout(pending); pendingDrops.delete(id); }
+  liveTerminals.set(terminal, id);
+  if (useTmux && !store.wasOpen(id)) store.rememberOpen([id], true);
+}
+
+function needsRestore(id: string): boolean {
+  return useTmux && store.wasOpen(id) && !isOpen(id) && !attachedIds.has(id.slice(0, 8));
+}
+
+function recoverable(id: string): boolean {
+  return !pollFailed && needsRestore(id) && !sessionAliveCached(id);
+}
+
 function terminalFor(id: string): vscode.Terminal | undefined {
   for (const [t, v] of liveTerminals) if (v === id) return t;
   return undefined;
@@ -202,8 +216,9 @@ function pollAlive(): Promise<boolean> {
     if (pollFailed || Date.now() - started > 1000) {
       diag(`status poll recovered=${pollFailed} elapsedMs=${Date.now() - started} live=${sessions.length} unknown=${sessions.filter(s => s.status.state === 'unknown').length}`);
     }
+    const recovered = pollFailed;
     pollFailed = false;
-    return applySessionSnapshot(sessions);
+    return applySessionSnapshot(sessions) || recovered;
   }).catch(() => {
     if (!shuttingDown) {
       if (!pollFailed) diag(`status poll unavailable elapsedMs=${Date.now() - started}; attachment unchanged; work unknown`);
@@ -600,8 +615,7 @@ function openTerminal(id: string, meta: SessionMeta, restored: boolean): vscode.
     opts.shellPath = attachment.shellPath;
     opts.shellArgs = attachment.shellArgs;
     const terminal = vscode.window.createTerminal(opts);
-    liveTerminals.set(terminal, id);
-    attachOnlyTerminals.add(terminal);
+    trackTerminal(terminal, id);
     return terminal;
   }
   // `agent` remains the original tab recipe for compatibility, but a captured Codex/Grok session is authoritative
@@ -650,7 +664,7 @@ function openTerminal(id: string, meta: SessionMeta, restored: boolean): vscode.
     opts.shellArgs = launch.shellArgs; // attach-or-create tt-<id>: close=detach, reopen=reattach
   }
   const term = vscode.window.createTerminal(opts);
-  liveTerminals.set(term, id);
+  trackTerminal(term, id);
   if (!launch) {
     // plain-shell fallback marker; in tmux mode the terminal shows the live session itself
     term.sendText(`clear; echo "${restored ? '↻ restored' : '✚ new'} · ${group} · ${id.slice(0, 8)} · ${title}"`, true);
@@ -743,6 +757,55 @@ function renderAll(): void {
   tree?.refresh();
   const groups = store.groups.filter((g) => g.sessionIds.length).length;
   log(`⟳ rendered ${store.allIds().length} tab(s) across ${groups} group(s)`);
+}
+
+// Restore by saved group order, without disposing or rearranging any existing terminal.
+// This path deliberately avoids Open All and automatic recap generation.
+let restoring = false;
+async function restorePrevious(startup = false): Promise<void> {
+  if (restoring || shuttingDown) return;
+  const workspace = store;
+  restoring = true;
+  try {
+    if (!startup && useTmux) await refreshAlive();
+    if (shuttingDown || store !== workspace) return;
+    if (!useTmux || pollFailed) {
+      if (!startup) void vscode.window.showWarningMessage('PTT cannot check tmux right now. Your previous tabs are saved. Retry when tmux is available.');
+      return;
+    }
+    pruneDeadTerminals();
+    const ids = store.allIds().filter(needsRestore);
+    if (!ids.length) {
+      if (!startup) void vscode.window.showInformationMessage('No previous tabs need restoring in this workspace.');
+      return;
+    }
+    if (!startup && ids.length > 12) {
+      const choice = await vscode.window.showWarningMessage(
+        `Restore ${ids.length} previous tabs? Starting many chats can use substantial memory.`, 'Restore', 'Cancel');
+      if (choice !== 'Restore') return;
+    }
+    let failed = 0;
+    let first: vscode.Terminal | undefined;
+    for (const id of ids) {
+      if (shuttingDown || store !== workspace) return;
+      const meta = store.meta(id);
+      if (!meta || !needsRestore(id)) continue;
+      try {
+        const terminal = openTerminal(id, meta, true);
+        first ??= terminal;
+      } catch (error) {
+        failed++;
+        log(`Restore failed for ${id.slice(0, 8)}: ${String(error)}`);
+      }
+      // Let the extension host process terminal events between launches.
+      if (ids.length > 1) await new Promise<void>(resolve => setTimeout(resolve, 100));
+    }
+    if (shuttingDown || store !== workspace) return;
+    if (!startup && first && liveTerminals.has(first)) first.show();
+    if (failed) void vscode.window.showWarningMessage(`PTT could not open ${failed} tab(s). They remain saved for retry.`);
+    tree?.refresh();
+    pokeDots();
+  } finally { restoring = false; }
 }
 
 /** Panel index of a group by name (−1 if gone). */
@@ -1403,6 +1466,7 @@ function canAutoSuspendSession(session: TmuxSessionInfo): boolean {
  *  from its transcript. The deliberate "park this one, I'm done for now" button. */
 async function suspendTab(node?: Node): Promise<void> {
   if (!node || node.kind !== 'tab') return;
+  store.rememberOpen([node.id], false);
   const t = terminalFor(node.id);
   if (t) { liveTerminals.delete(t); t.dispose(); } // untrack BEFORE dispose so onDidClose doesn't also act on it
   if (useTmux) killSession(node.id);
@@ -1430,12 +1494,19 @@ async function suspendClosed(): Promise<void> {
     { modal: true },
     'Suspend & free RAM',
   );
-  if (pick !== 'Suspend & free RAM') return;
-  for (const s of victims) killSession(s.id);
+  if (pick !== 'Suspend & free RAM' || shuttingDown) return;
+  const selected = new Set(victims.map(s => s.id));
+  const stillClosed = (await suspendable()).filter(s => selected.has(s.id) && canAutoSuspendSession(s));
+  if (shuttingDown) return;
+  const suspended = new Set(stillClosed.map(s => s.id));
+  store.rememberOpen(store.allIds().filter(id => suspended.has(id.slice(0, 8))), false);
+  for (const s of stillClosed) killSession(s.id);
   await refreshAlive();
   tree?.refresh();
-  log(`💤 suspended ${victims.length} closed session(s) (~${(ram / 1024).toFixed(1)} GB freed; tabs kept)`);
-  vscode.window.showInformationMessage(`💤 Suspended ${victims.length} session(s), freed ~${(ram / 1024).toFixed(1)} GB. Click a grey tab to resume it.`);
+  const freed = stillClosed.reduce((sum, session) => sum + session.ramMB, 0);
+  const message = `Suspended ${stillClosed.length} closed session(s), freed ~${(freed / 1024).toFixed(1)} GB. Click a tab to resume it.`;
+  log(message);
+  vscode.window.showInformationMessage(message);
 }
 
 /** Idle auto-suspend (runs at startup + every 30 min). Reaps detached sessions whose tmux activity is older than
@@ -1454,17 +1525,13 @@ async function autoSuspendSweep(): Promise<void> {
   log(`💤 auto-suspended ${victims.length} session(s) idle > ${hours}h (~${(ram / 1024).toFixed(1)} GB freed; tabs kept, click to resume)`);
 }
 
-/**
- * Enforce "running ⟺ open" at startup. suspendOnClose kills a session on a deliberate close, but a window QUIT
- * (shuttingDown) deliberately does NOT — so the sessions that were open at quit are still alive in tmux on relaunch.
- * Past autoOpenLimit nothing auto-opens (lazy start), so those would be live-but-grey: the pileup, reborn each
- * reload. This kills any of THIS slice's sessions that aren't being opened now (and aren't attached in another
- * window), so a fresh window starts with grey = no tmux. Tabs are kept; they re-resume on click. Off if suspendOnClose is off.
- */
+/** A reload can leave previously open sessions detached. Preserve those for live reattachment. */
 async function suspendStrayOnStartup(): Promise<void> {
   if (!useTmux || !cfg('suspendOnClose', false)) return; // default OFF: reloaded sessions stay 🟡 alive, not killed
-  const mine = new Set(store.allIds().map((id) => id.slice(0, 8)));
-  const victims = (await suspendable()).filter((s) => mine.has(s.id) && canAutoSuspendSession(s));
+  const closed = await suspendable();
+  if (shuttingDown) return;
+  const parked = new Set(store.allIds().filter(id => !store.wasOpen(id)).map(id => id.slice(0, 8)));
+  const victims = closed.filter(s => parked.has(s.id) && canAutoSuspendSession(s));
   if (!victims.length) return;
   for (const s of victims) killSession(s.id);
   await refreshAlive();
@@ -1706,6 +1773,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       } catch { /* unavailable process identity cannot adopt a terminal */ }
       finally { if (timer) clearTimeout(timer); }
     }));
+    store.rememberOpen(liveTerminals.values(), true);
     bindLiveForeignSessions(true);
     log(`· startup: ${aliveIds.size} live tmux session(s) detected (0 here = empty at activate → catch-up re-polls)`);
     // Persist the host's real view so it can be read back after a reload (settles stale-build vs empty-listSessions).
@@ -1727,7 +1795,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       applyTabMove(a.movedIds); // surgical: touch only the moved pane(s) + the target's tail (R3/R4)
     }
     tree.refresh();
-  }, sessionAliveCached, isWorkingCached, id => agentStatuses.get(id.slice(0, 8)) ?? UNKNOWN_STATUS);
+  }, sessionAliveCached, isWorkingCached, id => agentStatuses.get(id.slice(0, 8)) ?? UNKNOWN_STATUS, recoverable);
   view = vscode.window.createTreeView<Node>('terminalTabs.tree', {
     treeDataProvider: tree,
     dragAndDropController: tree,
@@ -1760,13 +1828,15 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       if (!id) return;
       liveTerminals.delete(t); // the terminal object is gone; the tmux session is untouched (still alive)
       if (shuttingDown) { log(`· close ignored (shutdown): ${id.slice(0, 8)}`); return; }
-      if (attachOnlyTerminals.has(t) && t.exitStatus?.reason === vscode.TerminalExitReason.Process && t.exitStatus.code !== 0) {
-        // The server may disappear between the cached live read and attach. That is not a deliberate Drop.
-        log(`· attach failed; chat retained, refreshing live state: ${id.slice(0, 8)}`);
-        void refreshAlive().then(() => tree?.refresh());
-        tree?.refresh();
+      // VS Code can report shutdown before deactivate. A dead tmux client, a failed
+      // attach or an ambiguous exit must never be treated as a deliberate close.
+      if (useTmux && t.exitStatus?.reason !== vscode.TerminalExitReason.User) {
+        if (t.exitStatus?.reason !== vscode.TerminalExitReason.Shutdown) {
+          void refreshAlive().then(() => { if (!shuttingDown) tree?.refresh(); });
+        }
         return;
       }
+      if (useTmux && !isOpen(id)) store.rememberOpen([id], false);
       if (!cfg('closeToDrop', false)) {
         // close-safe: the TAB is always kept. By DEFAULT closing only DETACHES — the tmux session keeps running in
         // the background (🟡), so closing/reload never stops work and reopening reattaches instantly. Opt into
@@ -1795,6 +1865,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     vscode.commands.registerCommand('terminalTabs.newGroup', newGroup),
     vscode.commands.registerCommand('terminalTabs.chooseGroupProject', chooseGroupProject),
     vscode.commands.registerCommand('terminalTabs.openAll', renderAll),
+    vscode.commands.registerCommand('terminalTabs.restorePrevious', () => restorePrevious()),
     vscode.commands.registerCommand('terminalTabs.openTab', openTab),
     vscode.commands.registerCommand('terminalTabs.openGroup', openGroup),
     vscode.commands.registerCommand('terminalTabs.combineGroup', combineGroup),
@@ -1826,15 +1897,15 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       const changed = await refreshAlive();
       tree?.refresh();
       diagDots('manual');
-      let open = 0, detached = 0, suspended = 0, working = 0;
+      let open = 0, detached = 0, stopped = 0, suspended = 0, working = 0;
       for (const id of store.allIds()) {
-        const o = isOpen(id);
+        const o = isOpen(id) || attachedIds.has(id.slice(0, 8));
         const d = !o && sessionAliveCached(id);
         if ((o || d) && isWorkingCached(id)) working++;
-        if (o) open++; else if (d) detached++; else suspended++;
+        if (o) open++; else if (d) detached++; else if (recoverable(id)) stopped++; else suspended++;
       }
       vscode.window.showInformationMessage(
-        `Dots: 🔵 ${working} working · 🟢 ${open} open · 🟡 ${detached} detached · ⚪ ${suspended} suspended (of ${store.allIds().length}). Live tmux: ${aliveIds.size}. Forced a refresh${changed ? ' (a dot changed)' : ''}. Logged to ~/.terminal-tabs/diag.log.`,
+        `Dots: 🔵 ${working} working · 🟢 ${open} open · 🟡 ${detached} detached · 🟣 ${stopped} previously open · ⚪ ${suspended} suspended (of ${store.allIds().length}). Live tmux: ${aliveIds.size}. Forced a refresh${changed ? ' (a dot changed)' : ''}. Logged to ~/.terminal-tabs/diag.log.`,
       );
     }),
   );
@@ -1853,7 +1924,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   } else if (!clientAdoptionVerified) {
     log('· startup client evidence unavailable; existing terminals retained without rebuilding');
   } else if (cfg('openOnStartup', true) && store.allIds().length <= cfg('autoOpenLimit', 8)) {
-    renderAll(); // few tabs → safe to open them all at once (disposes revived ghosts + rebuilds the set)
+    if (useTmux && store.tracksOpenTabs) {
+      await restorePrevious(true);
+    } else {
+      renderAll(); // Preserve legacy startup until this workspace has an open set.
+    }
   } else {
     // LAZY START. Opening 40+ Claude sessions at once loads every transcript into RAM simultaneously and
     // OOM-kills them — the exact crash Max hit. So past `autoOpenLimit` (or with openOnStartup off) we never
@@ -1868,8 +1943,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   const placement = await initializeViewLocation(context.globalState, upgrading);
   if (placement !== 'unchanged') log(`· initial view placement: ${placement}`);
 
-  // Enforce "running ⟺ open" on a fresh window: kill this slice's sessions left alive by the last quit that aren't
-  // being opened now, so grey = no tmux from the first paint. Then the idle backstop: auto-suspend parked sessions
+  // Preserve the previous set on lazy startup. Apply the configured idle policy to detached sessions
   // (detached, long-idle) at startup + every 30 min, in case suspendOnClose is off or a session lingers cross-window.
   if (managed && useTmux) {
     suspendStrayOnStartup();

@@ -102,6 +102,8 @@ export interface Group {
 }
 
 export interface StateData {
+  /** Workspace tabs to reopen. Missing on older slices. Independent of process liveness. */
+  openIds?: string[];
   groups: Group[];
   sessions: Record<string, SessionMeta>;
 }
@@ -202,7 +204,7 @@ function readData(file: string): StateData | null {
 
 /**
  * The single source of truth for ONE workspace: ordered groups -> ordered session ids, plus
- * per-session metadata. The open set IS the saved set (R3). Persisted atomically to
+ * per-session metadata. The open set is a subset of the saved tabs. Persisted atomically to
  * ~/.terminal-tabs/workspaces/<slug>.json so each VS Code window restores only its own tabs (R8),
  * with a readable ~/.terminal-tabs/index.json across all slices for cross-chat handoff (R9).
  */
@@ -292,6 +294,25 @@ export class StateStore {
     return this.data.sessions[id];
   }
 
+  get tracksOpenTabs(): boolean { return Array.isArray(this.data.openIds); }
+
+  wasOpen(id: string): boolean {
+    return this.tracksOpenTabs && this.data.openIds!.includes(id);
+  }
+
+  /** Save at the action boundary. A power loss gives us no shutdown callback. */
+  rememberOpen(ids: Iterable<string>, open: boolean): void {
+    const next = new Set(this.tracksOpenTabs ? this.data.openIds : []);
+    let changed = false;
+    for (const id of ids) {
+      if (open && this.has(id) && !next.has(id)) { next.add(id); changed = true; }
+      if (!open && next.delete(id)) changed = true;
+    }
+    if (!changed) return;
+    this.data.openIds = [...next];
+    this.save();
+  }
+
   /** Every saved session id, in group then in-group order. */
   allIds(): string[] {
     return this.data.groups.flatMap((g) => g.sessionIds);
@@ -367,6 +388,7 @@ export class StateStore {
       if (i >= 0) g.sessionIds.splice(i, 1);
     }
     delete this.data.sessions[id];
+    if (this.tracksOpenTabs) this.data.openIds = this.data.openIds!.filter(x => x !== id);
   }
 
   /** Remove a whole group; returns the dropped ids. The inbox is emptied but kept. */
@@ -375,6 +397,7 @@ export class StateStore {
     if (!g) return [];
     const ids = [...g.sessionIds];
     for (const id of ids) delete this.data.sessions[id];
+    if (this.tracksOpenTabs) this.data.openIds = this.data.openIds!.filter(x => !ids.includes(x));
     if (name === NEW_GROUP) {
       g.sessionIds = [];
     } else {
@@ -412,7 +435,7 @@ export class StateStore {
   /** Atomic write (temp file + rename) so a crash mid-write can't corrupt state, then refresh the index. */
   save(): void {
     fs.mkdirSync(WORKSPACES_DIR, { recursive: true });
-    const tmp = `${this.file}.tmp`;
+    const tmp = `${this.file}.tmp-${process.pid}`;
     fs.writeFileSync(tmp, JSON.stringify(this.data, null, 2), 'utf8');
     fs.renameSync(tmp, this.file);
     this.updateIndex();

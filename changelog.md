@@ -1,3 +1,8 @@
+## 1.6.0 — 22 Dec, 2026
+
+- A purple dot marks previously open tabs after tmux stops. Click one to resume it or use **Restore Previous Tabs** to bring them back together.
+- PTT remembers open tabs per workspace as you work. Deliberately closed and suspended tabs stay out of the restore set. Surviving sessions reconnect without restarting their processes.
+
 ## 1.5.9 — 5 Dec, 2026
 
 - Name and recap Claude chats that were started in a PTT tab with an account launcher such as `claude-<name>` or with `command claude`. These chats have their own conversation ID, so ✨ reported "No transcript found for this chat" and "chat N" tabs never named themselves. PTT now reads the exact conversation from Claude's own process record for that tab.
