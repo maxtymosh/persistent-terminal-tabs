@@ -1,0 +1,72 @@
+{
+  "sourceSha256": "db1f3dbfd8e65ec157d3232bb3d9d7e3180f6ba0b2a41b5f9a8444dff4a20539",
+  "schema": 1,
+  "task": "TASK-034",
+  "scope": "Compressed Codex restore and saved profile protection, local desktop 1.6.3",
+  "reviewer": "Codex owning-session self-review for Max Tymoshyn",
+  "verdict": "Ship",
+  "baseRevision": "e21fc69cf1ba3d6eaee14e2645f806068d73262b",
+  "checks": {
+    "review": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/compressed-recovery-verification.md",
+        "sha256": "53ecd5b757c06dbab09cedf9ad9c4d767c67c19aad83c889a0851c00731a953e"
+      }
+    },
+    "tests": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/compressed-recovery-verification.md",
+        "sha256": "53ecd5b757c06dbab09cedf9ad9c4d767c67c19aad83c889a0851c00731a953e"
+      }
+    },
+    "behavior": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/compressed-recovery-verification.md",
+        "sha256": "53ecd5b757c06dbab09cedf9ad9c4d767c67c19aad83c889a0851c00731a953e"
+      }
+    },
+    "dependencyAudit": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/compressed-recovery-verification.md",
+        "sha256": "53ecd5b757c06dbab09cedf9ad9c4d767c67c19aad83c889a0851c00731a953e"
+      }
+    },
+    "maps": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/compressed-recovery-verification.md",
+        "sha256": "53ecd5b757c06dbab09cedf9ad9c4d767c67c19aad83c889a0851c00731a953e"
+      }
+    },
+    "ownership": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/compressed-recovery-verification.md",
+        "sha256": "53ecd5b757c06dbab09cedf9ad9c4d767c67c19aad83c889a0851c00731a953e"
+      }
+    },
+    "acceptance": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/compressed-recovery-verification.md",
+        "sha256": "53ecd5b757c06dbab09cedf9ad9c4d767c67c19aad83c889a0851c00731a953e"
+      }
+    }
+  },
+  "nativeQA": {
+    "status": "pass",
+    "evidence": {
+      "path": "docs/development/compressed-recovery-verification.md",
+      "sha256": "53ecd5b757c06dbab09cedf9ad9c4d767c67c19aad83c889a0851c00731a953e"
+    }
+  },
+  "releaseEvidence": {
+    "path": "docs/development/compressed-recovery-verification.md",
+    "sha256": "53ecd5b757c06dbab09cedf9ad9c4d767c67c19aad83c889a0851c00731a953e"
+  },
+  "releaseVerdict": "Ship"
+}
