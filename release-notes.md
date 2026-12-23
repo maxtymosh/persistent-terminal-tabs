@@ -1,13 +1,14 @@
-# Persistent Terminal Tabs 1.5.9
+# Persistent Terminal Tabs 1.6.3
 
-Fixes ✨ name + recap failing with "No transcript found for this chat" for Claude chats started with an account launcher such as `claude-<name>`, or with `command claude`. Those chats get their own conversation ID, which PTT could not see: ✨ failed, "chat N" tabs never named themselves and a reload could not reopen the chat. PTT now reads the exact conversation from Claude's own record of the running chat and uses it for naming, recaps and reopening.
+A purple dot marks tabs that were open when tmux stopped. After a reboot, click one to reopen its saved conversation, or choose one of these commands in the Sessions toolbar.
 
-A tab that held a Codex chat and now runs Claude, or the reverse, shows, recaps and reopens the chat it ran most recently. Manual names and the earlier conversation are kept.
+- **Restore Previous Tabs** reopens the set quietly.
+- **Restore and Continue Previous Chats** (play button) also asks each stopped Claude or Codex chat with verified history to check what already happened and continue unfinished work. Use this before opening those tabs. It can start model turns and tool calls. PTT waits five seconds between restarts.
 
-PTT has to see a chat running with this version once before it can match it. Chats that ended earlier are not guessed from their folder or date. Reopened chats start through your default `claude` command, as before.
+Both commands reconnect to surviving sessions without sending them a prompt. Tabs you deliberately closed or suspended stay closed. PTT needs to have seen a tab open before the interruption. It cannot recover a process that died or reconstruct missing conversation history.
 
-Validation: 86 automated tests, strict type checking, lint, dependency audit and package verification. In actual VS Code with an isolated profile, home and tmux server, 1.5.8 showed the same error and failed the naming, recap and reopening checks; 1.5.9 passed all seven checks. Claude status dots are unchanged.
+This release keeps keyboard focus in the chat where you are typing during recaps and recovery. It also reopens compressed Codex conversations on VS Code builds with Node Zstandard support and preserves the saved profile when histories overlap.
 
-Download `persistent-terminal-tabs-1.5.9.vsix`, use **Extensions: Install from VSIX**, then run **Developer: Restart Extension Host**. The `ptt-install-bundle-1.5.9.zip` includes the extension, installation prompt, README, status guide and checksums. Existing saved chats, conversation identities and account sign-ins are preserved.
+## Install the free extension
 
-GitHub VSIX updates are installed manually. Marketplace publication remains pending publisher authentication.
+Download `persistent-terminal-tabs-1.6.3.vsix`, run **Extensions: Install from VSIX** in desktop VS Code and select the file. To activate an update, run **Developer: Restart Extension Host** when convenient. The ZIP includes the same extension, an installation prompt and SHA-256 checksums.
