@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "task": "public-163",
+  "scope": "Free public GitHub 1.6.3 recovery release and delivery record",
+  "reviewer": "Codex owning-session self-review for Max Tymoshyn",
+  "verdict": "Ship",
+  "baseRevision": "cb7f0d3882238411fe404a59c1f29b0ee33cfe2b",
+  "sourceSha256": "bf5b632fe51f6bc071db7f87213a36c56f321aed62d510a056920e0e728707c3",
+  "checks": {
+    "review": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-163-verification.md",
+        "sha256": "6551f0c3ec6c2476b4fd8bb62f156eae48faec684b9325b0e41fbf2248d725e5"
+      }
+    },
+    "tests": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-163-verification.md",
+        "sha256": "6551f0c3ec6c2476b4fd8bb62f156eae48faec684b9325b0e41fbf2248d725e5"
+      }
+    },
+    "behavior": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-163-verification.md",
+        "sha256": "6551f0c3ec6c2476b4fd8bb62f156eae48faec684b9325b0e41fbf2248d725e5"
+      }
+    },
+    "dependencyAudit": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-163-verification.md",
+        "sha256": "6551f0c3ec6c2476b4fd8bb62f156eae48faec684b9325b0e41fbf2248d725e5"
+      }
+    },
+    "maps": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-163-verification.md",
+        "sha256": "6551f0c3ec6c2476b4fd8bb62f156eae48faec684b9325b0e41fbf2248d725e5"
+      }
+    },
+    "ownership": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-163-verification.md",
+        "sha256": "6551f0c3ec6c2476b4fd8bb62f156eae48faec684b9325b0e41fbf2248d725e5"
+      }
+    },
+    "acceptance": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-163-verification.md",
+        "sha256": "6551f0c3ec6c2476b4fd8bb62f156eae48faec684b9325b0e41fbf2248d725e5"
+      }
+    }
+  },
+  "releaseVerdict": "Ship",
+  "nativeQA": {
+    "status": "pass",
+    "evidence": {
+      "path": "docs/development/public-163-verification.md",
+      "sha256": "6551f0c3ec6c2476b4fd8bb62f156eae48faec684b9325b0e41fbf2248d725e5"
+    }
+  },
+  "releaseEvidence": {
+    "path": "docs/development/public-163-verification.md",
+    "sha256": "6551f0c3ec6c2476b4fd8bb62f156eae48faec684b9325b0e41fbf2248d725e5"
+  }
+}
