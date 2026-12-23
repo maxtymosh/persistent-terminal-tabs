@@ -1,0 +1,72 @@
+{
+  "sourceSha256": "b9ef274521b8c0ebd8f79446538f697926848120b683163a42e718ef38981d0c",
+  "schema": 1,
+  "task": "TASK-033",
+  "scope": "Explicit Claude and Codex continuation during cold recovery, local 1.6.2",
+  "reviewer": "Codex owning-session self-review for Max Tymoshyn",
+  "verdict": "Ship",
+  "baseRevision": "e0ed3e24997f50827d71f026828e6da33e62e3aa",
+  "checks": {
+    "review": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/continue-verification.md",
+        "sha256": "8cd0ce83c70f0e6ce00d7f5964b3afb521aa80268cc76957af2576e795017e99"
+      }
+    },
+    "tests": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/continue-verification.md",
+        "sha256": "8cd0ce83c70f0e6ce00d7f5964b3afb521aa80268cc76957af2576e795017e99"
+      }
+    },
+    "behavior": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/continue-verification.md",
+        "sha256": "8cd0ce83c70f0e6ce00d7f5964b3afb521aa80268cc76957af2576e795017e99"
+      }
+    },
+    "dependencyAudit": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/continue-verification.md",
+        "sha256": "8cd0ce83c70f0e6ce00d7f5964b3afb521aa80268cc76957af2576e795017e99"
+      }
+    },
+    "maps": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/continue-verification.md",
+        "sha256": "8cd0ce83c70f0e6ce00d7f5964b3afb521aa80268cc76957af2576e795017e99"
+      }
+    },
+    "ownership": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/continue-verification.md",
+        "sha256": "8cd0ce83c70f0e6ce00d7f5964b3afb521aa80268cc76957af2576e795017e99"
+      }
+    },
+    "acceptance": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/continue-verification.md",
+        "sha256": "8cd0ce83c70f0e6ce00d7f5964b3afb521aa80268cc76957af2576e795017e99"
+      }
+    }
+  },
+  "nativeQA": {
+    "status": "pass",
+    "evidence": {
+      "path": "docs/development/continue-verification.md",
+      "sha256": "8cd0ce83c70f0e6ce00d7f5964b3afb521aa80268cc76957af2576e795017e99"
+    }
+  },
+  "releaseEvidence": {
+    "path": "docs/development/continue-verification.md",
+    "sha256": "8cd0ce83c70f0e6ce00d7f5964b3afb521aa80268cc76957af2576e795017e99"
+  },
+  "releaseVerdict": "Ship"
+}

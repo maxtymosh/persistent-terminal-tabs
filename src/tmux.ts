@@ -227,6 +227,8 @@ export interface AgentSpec {
   resumeArgs: string;
   /** Args for a brand-new session, e.g. '--session-id {id}'. Empty => bare command. */
   newArgs: string;
+  /** Initial user message for an explicit cold recovery only. Never replay it in the retry shell. */
+  recoveryPrompt?: string;
 }
 
 /**
@@ -271,8 +273,9 @@ export function tmuxLaunch(
     // TT_SESSION_ID set so the `claude` wrapper works there too).
     const tpl = agent.resumeArgs.replace(/\{id\}/g, resumeId).trim();
     const inner = tpl ? `${agent.command} ${tpl}` : agent.command;
+    const initial = agent.recoveryPrompt ? `${inner} ${shellQuote(agent.recoveryPrompt)}` : inner;
     script =
-      `export DISABLE_AUTO_COMPACT=1 TT_SESSION_ID="${id}"${extras}; ${inner}; __tt=$?; ` +
+      `export DISABLE_AUTO_COMPACT=1 TT_SESSION_ID="${id}"${extras}; ${initial}; __tt=$?; ` +
       `if [ $__tt -ne 0 ]; then export TT_RESUME_CMD=${shellQuote(inner)} TT_RESUME_STATUS=$__tt ZDOTDIR="${TT_DIR}"; exec ${shell} -i; ` +
       `else exec ${shell} -i; fi`;
   }

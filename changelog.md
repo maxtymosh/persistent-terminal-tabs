@@ -1,3 +1,7 @@
+## 1.6.2 — 22 Dec, 2026
+
+- **Restore and Continue Previous Chats** asks stopped Claude and Codex chats to pick up unfinished work after a crash. Live sessions reconnect quietly. **Restore Previous Tabs** still opens history without submitting a request.
+
 ## 1.6.1 — 22 Dec, 2026
 
 - Keep typing in the selected chat while recaps finish or other chats reopen. The panel shows new titles immediately. Inactive terminals pick up their new titles when selected.

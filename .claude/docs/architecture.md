@@ -2,6 +2,12 @@
 
 > Updated 22 Dec, 2026
 
+## Explicit continuation after crash recovery — TASK-033
+
+The Sessions play button and `terminalTabs.restoreAndContinue` share the existing restore lock and remembered set. They pass a fixed, shell-quoted positional message to exact Claude and Codex resumes. The batch excludes known live conversation IDs and records already requested IDs. tmux creates the command only for a missing session. The retry shell retains only the ordinary resume command. No input is written to existing panes. Startup and ordinary restore stay quiet.
+
+Cold starts in this mode yield five seconds between launches, then check shutdown, workspace, tab eligibility and probe failure. The notification counts launches with the message, without claiming the provider accepted it. No schema or provider history changes. A fresh recovery following another process loss is a new request.
+
 ## Terminal input focus — TASK-032
 
 Recaps and renames update the panel without showing a terminal. The native rename command acts on the active terminal. Inactive instances wait in a WeakSet until the user selects them. Resolve the current label from the live mapping at that point. Restoring a batch may reveal the first terminal when none is active. Never reselect it at the end. Explicit new chat requests focus once.

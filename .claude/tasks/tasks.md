@@ -4,6 +4,8 @@
 
 ## Current repair
 
+- [ ] [P1] [TASK-033] [Continue work after a crash](items/task-033-continue-recovery.md). Local desktop activation and real workload follow-up.
+
 - [ ] [P1] [TASK-032] [Keep keyboard input in the selected terminal](items/task-032-keep-typing-focus.md). Verify the installed update in normal use.
 
 - [ ] [P1] [TASK-031] [Recover previously open tabs after tmux loss](items/task-031-recover-open-tabs.md). Desktop activation and normal-workload acceptance tracked separately.
