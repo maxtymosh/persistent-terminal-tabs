@@ -5,55 +5,55 @@
   "reviewer": "Codex owning-session self-review for Max Tymoshyn",
   "verdict": "Ship",
   "baseRevision": "cb7f0d3882238411fe404a59c1f29b0ee33cfe2b",
-  "sourceSha256": "bf5b632fe51f6bc071db7f87213a36c56f321aed62d510a056920e0e728707c3",
+  "sourceSha256": "cf3a7835a8f8c24a061f1f1377f159898c739d7f5286d0b7df6f5ee542dd0f89",
   "checks": {
     "review": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-163-verification.md",
-        "sha256": "6551f0c3ec6c2476b4fd8bb62f156eae48faec684b9325b0e41fbf2248d725e5"
+        "sha256": "826dcee47a4c0d39e9cca8a401386dc58c46d7027783f557141e8f46e1361036"
       }
     },
     "tests": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-163-verification.md",
-        "sha256": "6551f0c3ec6c2476b4fd8bb62f156eae48faec684b9325b0e41fbf2248d725e5"
+        "sha256": "826dcee47a4c0d39e9cca8a401386dc58c46d7027783f557141e8f46e1361036"
       }
     },
     "behavior": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-163-verification.md",
-        "sha256": "6551f0c3ec6c2476b4fd8bb62f156eae48faec684b9325b0e41fbf2248d725e5"
+        "sha256": "826dcee47a4c0d39e9cca8a401386dc58c46d7027783f557141e8f46e1361036"
       }
     },
     "dependencyAudit": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-163-verification.md",
-        "sha256": "6551f0c3ec6c2476b4fd8bb62f156eae48faec684b9325b0e41fbf2248d725e5"
+        "sha256": "826dcee47a4c0d39e9cca8a401386dc58c46d7027783f557141e8f46e1361036"
       }
     },
     "maps": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-163-verification.md",
-        "sha256": "6551f0c3ec6c2476b4fd8bb62f156eae48faec684b9325b0e41fbf2248d725e5"
+        "sha256": "826dcee47a4c0d39e9cca8a401386dc58c46d7027783f557141e8f46e1361036"
       }
     },
     "ownership": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-163-verification.md",
-        "sha256": "6551f0c3ec6c2476b4fd8bb62f156eae48faec684b9325b0e41fbf2248d725e5"
+        "sha256": "826dcee47a4c0d39e9cca8a401386dc58c46d7027783f557141e8f46e1361036"
       }
     },
     "acceptance": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-163-verification.md",
-        "sha256": "6551f0c3ec6c2476b4fd8bb62f156eae48faec684b9325b0e41fbf2248d725e5"
+        "sha256": "826dcee47a4c0d39e9cca8a401386dc58c46d7027783f557141e8f46e1361036"
       }
     }
   },
@@ -62,11 +62,11 @@
     "status": "pass",
     "evidence": {
       "path": "docs/development/public-163-verification.md",
-      "sha256": "6551f0c3ec6c2476b4fd8bb62f156eae48faec684b9325b0e41fbf2248d725e5"
+      "sha256": "826dcee47a4c0d39e9cca8a401386dc58c46d7027783f557141e8f46e1361036"
     }
   },
   "releaseEvidence": {
     "path": "docs/development/public-163-verification.md",
-    "sha256": "6551f0c3ec6c2476b4fd8bb62f156eae48faec684b9325b0e41fbf2248d725e5"
+    "sha256": "826dcee47a4c0d39e9cca8a401386dc58c46d7027783f557141e8f46e1361036"
   }
 }
