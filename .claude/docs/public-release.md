@@ -2,6 +2,12 @@
 
 Owner: Max Tymoshyn. Explicit user choice: transfer the existing repository to maxtymosh, without creating another public repository.
 
+## 1.6.3 — published 22 Dec, 2026
+
+Max authorized [free GitHub release 1.6.3](https://github.com/maxtymosh/persistent-terminal-tabs/releases/tag/v1.6.3). PRs #15 through #18 restore previously open tabs, preserve keyboard focus, offer explicit continuation and handle compressed Codex history. PR #19 integrated the [inventory and verification](../../docs/development/public-163-verification.md). Published at 2026-12-23T03:43:50Z on d1b590440855555d9f7ced38f43f4ca0f20161b8. Verified all four assets anonymously, including the nested installer and both checksum layers.
+
+The public VSIX has SHA-256 0bc6b4f30ed3e9df88f973d0d46e58fffa14c5da5a1ac35095ff849bf0450e35. All 19 installed runtime modules match. No repeat installation or live session restart. Marketplace still requires publisher access.
+
 ## 1.5.9 — published 5 Dec, 2026
 
 - Max authorized the public update after the local TASK-030 install ("okay then finish it"). Includes PR #12's exact Claude conversation binding for chats started with account launchers or `command claude`; [complete inventory and qualification](../../docs/development/public-159-verification.md).

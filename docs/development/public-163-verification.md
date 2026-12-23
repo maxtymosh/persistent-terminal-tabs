@@ -28,3 +28,9 @@ Codex ran the frozen public package modules in VS Code 1.145.2 on macOS 26.6 arm
 No live provider billing or authentication test. TASK-024 normal workload performance remains open. Recovery checks do not establish a fix for macOS stalls.
 
 Release verdict is Ship after exact revision Quality, guarded integration and release admission. Use the preserved GitHub assets and verify all four anonymous downloads, both checksum layers and the tag target.
+
+## Actual public delivery
+
+Published [v1.6.3](https://github.com/maxtymosh/persistent-terminal-tabs/releases/tag/v1.6.3) at 2026-12-23T03:43:50Z on d1b590440855555d9f7ced38f43f4ca0f20161b8. Its tree equals reviewed PR #19 head c5b1a5a. Quality passed for the PR (51239370539) and main (51239621217). The release check rebuilt a separate archive whose 29 entries matched the frozen package. Published the original frozen bytes. An interrupted upload was retried in draft. Verified all four GitHub digests before making the release public.
+
+The public tag resolves to the reviewed merge. The latest link resolves to v1.6.3. Downloaded all four files anonymously and matched each against the frozen asset and GitHub digest. All three outer and six inner checksums passed. The nested VSIX equals the direct download. The receipt changes only documentation and its review record. No Marketplace publication or additional desktop installation.
