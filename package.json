@@ -2,7 +2,7 @@
   "name": "persistent-terminal-tabs",
   "displayName": "Persistent Terminal Tabs",
   "description": "Keep Claude and Codex terminal chats organized in saved groups. Reconnect to live sessions after reopening VS Code with tmux.",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "publisher": "maxtymosh",
   "author": "Max Tymoshyn",
   "license": "MIT",
@@ -66,6 +66,11 @@
         "command": "terminalTabs.restorePrevious",
         "title": "Persistent Terminal Tabs: Restore Previous Tabs",
         "icon": "$(window)"
+      },
+      {
+        "command": "terminalTabs.restoreAndContinue",
+        "title": "Persistent Terminal Tabs: Restore and Continue Previous Chats",
+        "icon": "$(play)"
       },
       {
         "command": "terminalTabs.openAll",
@@ -231,6 +236,11 @@
           "command": "terminalTabs.restorePrevious",
           "when": "view == terminalTabs.tree",
           "group": "navigation@2"
+        },
+        {
+          "command": "terminalTabs.restoreAndContinue",
+          "when": "view == terminalTabs.tree",
+          "group": "navigation@2.1"
         },
         {
           "command": "terminalTabs.openAll",

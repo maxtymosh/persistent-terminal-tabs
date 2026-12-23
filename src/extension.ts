@@ -598,7 +598,7 @@ function resolveLaunchCwd(id: string, storedCwd: string, kind: AgentKind): { cwd
   return { cwd: os.homedir(), orphaned: true, recordedCwd: tc || storedCwd || undefined };
 }
 
-function openTerminal(id: string, meta: SessionMeta, restored: boolean): vscode.Terminal {
+function openTerminal(id: string, meta: SessionMeta, restored: boolean, skipPrompt?: Set<string>): vscode.Terminal {
   const group = store.groupOf(id)?.name ?? NEW_GROUP;
   const title = meta.title || id.slice(0, 8);
   const label = `${agentDisplayName(meta)} · ${title}`;
@@ -654,17 +654,28 @@ function openTerminal(id: string, meta: SessionMeta, restored: boolean): vscode.
     grokSessionId && grokSessionId !== id ? `TT_GROK_SESSION_ID="${grokSessionId}"` : '',
     agySessionId && agySessionId !== id ? `TT_AGY_SESSION_ID="${agySessionId}"` : '',
   ].filter(Boolean).join(' ');
-  const launch = useTmux
-    ? tmuxLaunch(id, realCwd, kind === 'codex' && profile
-      ? { ...agentSpec(kind), command: `env CODEX_HOME=${shellQuote(profile)} ${shellQuote(resolveCommand(agentSpec(kind).command))}` }
-      : agentSpec(kind), prior && !doomed, note, resumeId, pins)
-    : null;
+  const agent = agentSpec(kind);
+  if (kind === 'codex' && profile) {
+    agent.command = `env CODEX_HOME=${shellQuote(profile)} ${shellQuote(resolveCommand(agent.command))}`;
+  }
+  // A custom Codex template can open a picker or start a new chat. Only the standard
+  // exact-id recipes accept a positional recovery message. Never type into a live pane.
+  const key = `${kind}:${resumeId}`;
+  const exactCodex = kind === 'codex' && ['resume {id}', 'resume {id} --no-daemon'].includes(agent.resumeArgs.trim());
+  if (skipPrompt && !skipPrompt.has(key) && prior && !doomed && UUID_ID.test(resumeId)
+    && (kind === 'claude' || exactCodex)) {
+    agent.recoveryPrompt = 'You were interrupted. Please continue from the last verified step of my previous request. '
+      + 'Check what already happened before retrying. Do not repeat completed actions or assume any missing approval. '
+      + 'If the request is complete, paused, cancelled or waiting for my input, briefly say so and stop.';
+  }
+  const launch = useTmux ? tmuxLaunch(id, realCwd, agent, prior && !doomed, note, resumeId, pins) : null;
   if (launch) {
     opts.shellPath = launch.shellPath;
     opts.shellArgs = launch.shellArgs; // attach-or-create tt-<id>: close=detach, reopen=reattach
   }
   const term = vscode.window.createTerminal(opts);
   trackTerminal(term, id);
+  if (launch && agent.recoveryPrompt) skipPrompt?.add(key);
   if (!launch) {
     // plain-shell fallback marker; in tmux mode the terminal shows the live session itself
     term.sendText(`clear; echo "${restored ? '↻ restored' : '✚ new'} · ${group} · ${id.slice(0, 8)} · ${title}"`, true);
@@ -758,7 +769,9 @@ function renderAll(): void {
 // Restore by saved group order, without disposing or rearranging any existing terminal.
 // This path deliberately avoids Open All and automatic recap generation.
 let restoring = false;
-async function restorePrevious(startup = false): Promise<void> {
+async function restorePrevious(mode: 'manual' | 'startup' | 'continue' = 'manual'): Promise<void> {
+  const startup = mode === 'startup';
+  const continueWork = mode === 'continue';
   if (restoring || shuttingDown) return;
   const workspace = store;
   restoring = true;
@@ -776,18 +789,44 @@ async function restorePrevious(startup = false): Promise<void> {
       return;
     }
     if (!startup && ids.length > 12) {
-      const choice = await vscode.window.showWarningMessage(
-        `Restore ${ids.length} previous tabs? Starting many chats can use substantial memory.`, 'Restore', 'Cancel');
-      if (choice !== 'Restore') return;
+      const action = continueWork ? 'Restore and Continue' : 'Restore';
+      const detail = continueWork
+        ? 'Restarted Claude and Codex chats will receive a request to continue unfinished work. Live chats will only reconnect.'
+        : 'Starting many chats can use substantial memory.';
+      const choice = await vscode.window.showWarningMessage(`Restore ${ids.length} previous tabs? ${detail}`, action, 'Cancel');
+      if (choice !== action) return;
     }
     let failed = 0;
     let reveal = !startup && !vscode.window.activeTerminal;
+    // A provider conversation may be bound to several different PTT tabs.
+    const skipPrompt = new Set<string>();
+    if (continueWork) {
+      for (const id of store.allIds()) {
+        const meta = store.meta(id);
+        if (meta && (isOpen(id) || sessionAliveCached(id))) {
+          const kind = conversationKind(meta);
+          skipPrompt.add(`${kind}:${boundSessionId(meta, kind) ?? id}`);
+        }
+      }
+    }
+    const alreadyLive = skipPrompt.size;
+    let startedCold = false;
     for (const id of ids) {
       if (shuttingDown || store !== workspace) return;
+      if (continueWork && startedCold && !sessionAliveCached(id) && needsRestore(id)) {
+        // Stagger agent startups. A tab can be opened or suspended while we yield.
+        await new Promise<void>(resolve => setTimeout(resolve, 5000));
+        if (shuttingDown || store !== workspace) return;
+      }
+      if (continueWork && pollFailed) {
+        void vscode.window.showWarningMessage('PTT lost contact with tmux. Retry Restore and Continue when tmux is available.');
+        break;
+      }
       const meta = store.meta(id);
       if (!meta || !needsRestore(id)) continue;
       try {
-        const terminal = openTerminal(id, meta, true);
+        const terminal = openTerminal(id, meta, true, continueWork ? skipPrompt : undefined);
+        if (!sessionAliveCached(id)) startedCold = true;
         if (reveal && !vscode.window.activeTerminal) terminal.show();
         reveal = false;
       } catch (error) {
@@ -798,6 +837,10 @@ async function restorePrevious(startup = false): Promise<void> {
       if (ids.length > 1) await new Promise<void>(resolve => setTimeout(resolve, 100));
     }
     if (shuttingDown || store !== workspace) return;
+    if (continueWork) {
+      void vscode.window.showInformationMessage(
+        `PTT requested continuation for ${skipPrompt.size - alreadyLive} chat(s). Live sessions received no new message.`);
+    }
     if (failed) void vscode.window.showWarningMessage(`PTT could not open ${failed} tab(s). They remain saved for retry.`);
     tree?.refresh();
     pokeDots();
@@ -1865,6 +1908,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     vscode.commands.registerCommand('terminalTabs.chooseGroupProject', chooseGroupProject),
     vscode.commands.registerCommand('terminalTabs.openAll', renderAll),
     vscode.commands.registerCommand('terminalTabs.restorePrevious', () => restorePrevious()),
+    vscode.commands.registerCommand('terminalTabs.restoreAndContinue', () => restorePrevious('continue')),
     vscode.commands.registerCommand('terminalTabs.openTab', openTab),
     vscode.commands.registerCommand('terminalTabs.openGroup', openGroup),
     vscode.commands.registerCommand('terminalTabs.combineGroup', combineGroup),
@@ -1924,7 +1968,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     log('· startup client evidence unavailable; existing terminals retained without rebuilding');
   } else if (cfg('openOnStartup', true) && store.allIds().length <= cfg('autoOpenLimit', 8)) {
     if (useTmux && store.tracksOpenTabs) {
-      await restorePrevious(true);
+      await restorePrevious('startup');
     } else {
       renderAll(); // Preserve legacy startup until this workspace has an open set.
     }

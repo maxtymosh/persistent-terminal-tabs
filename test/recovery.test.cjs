@@ -9,7 +9,7 @@ const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ptt-recover-'));
 const originalHome = os.homedir;
 os.homedir = () => home;
 const {StateStore, workspaceStatePath} = require('../out/state');
-const ids = Array.from({length: 50}, (_, i) => String(i).padStart(8,'0') + '-tab');
+const ids = Array.from({length: 50}, (_, i) => String(i).padStart(8,'0') + '-1234-4234-8234-123456789abc');
 const [a,b,c,d,e,f] = ids;
 const key = path.join(home,'project');
 const read = () => StateStore.forWorkspace(key);
@@ -36,7 +36,7 @@ test.after(() => {
 // Recreate the host module over the same on-disk slice, without deactivating the old one.
 async function start({live = [], adopted, auto = false, fail = false, closeToDrop = false} = {}) {
   const terminals = [], handlers = new Map(), warnings = [], killed = [];
-  const control = {fail, answer:'Restore'};
+  const control = {fail, answer:'Restore', launches:[]};
   const hook = {dispose(){}};
   let close, tree;
   if (adopted) terminals.push({processId:Promise.resolve(42),dispose(){assert.fail('disposed adopted terminal')}});
@@ -47,7 +47,7 @@ async function start({live = [], adopted, auto = false, fail = false, closeToDro
     ThemeColor:class{constructor(id){this.id=id}}, MarkdownString:class{appendMarkdown(){}},
     TreeItemCollapsibleState:{None:0}, Uri:{file:fsPath=>({fsPath,scheme:'file'})},
     workspace:{workspaceFolders:[{uri:{scheme:'file',fsPath:key}}],getConfiguration:()=>({
-      get:(k,def)=>({autoSuspendHours:0,openOnStartup:auto,autoRecapOnOpen:false,closeToDrop}[k] ?? def)})},
+      get:(k,def)=>({codexResumeArgs:control.args,autoSuspendHours:0,openOnStartup:auto,autoRecapOnOpen:false,closeToDrop}[k] ?? def)})},
     commands:{registerCommand:(name,fn)=>{handlers.set(name,fn);return hook},executeCommand:async()=>{}},
     window:{terminals,createOutputChannel:()=>({appendLine(){},show(){}}),createStatusBarItem:()=>({show(){}}),
       createTreeView:(_,options)=>{tree=options.treeDataProvider;return{selection:[],onDidChangeSelection:()=>hook}},
@@ -68,11 +68,14 @@ async function start({live = [], adopted, auto = false, fail = false, closeToDro
       return live.map(id=>({id:id.slice(0,8),attached:id===adopted,status:{state:'idle'},command:'zsh'}));
     },
     attachedClientSessionsAsync:async()=>new Map(adopted?[[42,adopted.slice(0,8)]]:[]),
-    hasTranscript:()=>true,
-    tmuxLaunch:id=>({shellPath:'tmux',shellArgs:['cold',id]}),
+    hasTranscript:id=>id!==control.missing,hasCodexSession:id=>id!==control.missing,
+    tmuxLaunch:(id,cwd,spec,prior,note,resumeId)=>{
+      control.launches.push({id,spec,resumeId});
+      return {shellPath:'tmux',shellArgs:['cold',id,spec.recoveryPrompt,prior]};
+    },
     tmuxAttach:id=>({shellPath:'tmux',shellArgs:['attach',id]})
   };
-  global.setTimeout=(fn,ms)=>{if(ms===100)queueMicrotask(fn);return 1};
+  global.setTimeout=(fn,ms)=>{if(ms===100||ms===5000)queueMicrotask(fn);return 1};
   global.setInterval=()=>1;
   Module._load=function(name,...args){
     if(name==='vscode')return vscode;
@@ -161,4 +164,76 @@ test('large restore confirms only the pending set, respects cancellation and sto
   await host.call('restorePrevious');
   assert.equal(host.terminals.length,1);
   assert.equal(read().wasOpen(ids[24]),true);
+});
+
+test('restore and continue prompts only newly resumed chats and can be repeated safely',async()=>{
+  seed(6,[a,b,c,d]);
+  const host=await start({live:[a,b],adopted:a,fail:true});
+  await host.call('restoreAndContinue');
+  assert.equal(host.terminals.length,1);
+  host.control.fail=false;
+  host.control.missing=d;
+  await Promise.all([host.call('restoreAndContinue'),host.call('restoreAndContinue')]);
+  await host.call('restoreAndContinue');
+  assert.equal(host.terminals.length,4);
+  assert.equal(host.terminals[1].action,'attach');
+  const prompt=host.terminals[2].opts.shellArgs[2];
+  assert.match(prompt,/You were interrupted/);
+  assert.match(prompt,/continue/i);
+  assert.match(prompt,/approval/);
+  assert.equal(host.terminals[3].opts.shellArgs[2],undefined);
+  assert.equal(host.terminals[3].opts.shellArgs[3],false);
+});
+
+test('regular restore, startup and clicking a stopped chat do not submit work',async()=>{
+  seed(3,[a,b,c]);
+  const host=await start();
+  await host.call('openTab',a);
+  await host.call('restorePrevious');
+  const startup=await start({auto:true});
+  for(const h of [host,startup]){
+    assert.equal(h.terminals.length,3);
+    for(const t of h.terminals)assert.equal(t.opts.shellArgs[2],undefined);
+  }
+});
+
+test('continue preserves bound Codex profiles, accepts --no-daemon and skips ambiguous templates',async()=>{
+  const thread='cccccccc-1234-4234-8234-123456789abc';
+  for (const args of ['resume {id}', 'resume {id} --no-daemon','resume --last','']){
+    seed(2,[a,b]);
+    const state=read();
+    for(const id of [a,b])Object.assign(state.meta(id),{codexSessionId:thread,codexHome:home});
+    state.save();
+    const host=await start();
+    host.control.args=args;
+    await host.call('restoreAndContinue');
+    const [first,second]=host.control.launches;
+    assert.equal(first.resumeId,thread);
+    assert.ok(first.spec.command.includes(home));
+    assert.equal(!!first.spec.recoveryPrompt,args.includes('{id}'));
+    assert.equal(second.spec.recoveryPrompt,undefined,'never prompt a duplicate conversation twice');
+  }
+});
+
+test('large continuation requires its own choice and checks for shutdown between launches',async()=>{
+  seed(50,ids.slice(0,25));
+  const host=await start();
+  await host.call('restoreAndContinue');
+  assert.equal(host.terminals.length,0);
+  host.control.answer='Restore and Continue';
+  global.setTimeout=(fn,ms)=>{if(ms===5000)host.ext.deactivate();queueMicrotask(fn);return 1};
+  await host.call('restoreAndContinue');
+  assert.equal(host.terminals.length,1);
+});
+
+test('a second tab bound to a live conversation is reopened quietly',async()=>{
+  seed(3,[a,b]);
+  const state=read();
+  for(const id of [a,b])state.meta(id).claudeSessionId=c;
+  state.save();
+  const host=await start({live:[b]});
+  await host.call('restoreAndContinue');
+  assert.equal(host.control.launches.length,1);
+  assert.equal(host.control.launches[0].resumeId,c);
+  assert.equal(host.control.launches[0].spec.recoveryPrompt,undefined);
 });
