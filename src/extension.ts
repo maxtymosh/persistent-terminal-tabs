@@ -296,7 +296,10 @@ function bindLiveCodexSessions(background = false): boolean {
     const file = !background && !meta.codexSessionId ? liveCodexTranscript(session.id) : undefined;
     const exact = file ? codexRollout(file) : undefined;
     const codexSessionId = exact?.id ?? matched?.id;
-    const home = exact?.home ?? matched?.codexHome;
+    // A shared history database can report this ID under several account homes.
+    // A title match alone cannot relocate an already bound conversation.
+    const boundHome = codexSessionId === meta.codexSessionId ? meta.codexHome : undefined;
+    const home = exact?.home ?? boundHome ?? matched?.codexHome;
     if (!home) continue;
     if (codexSessionId === meta.codexSessionId && home === meta.codexHome) continue;
     if (!codexSessionId) continue;
@@ -1073,7 +1076,10 @@ function recapOptions(id: string, m?: SessionMeta): RecapOptions {
   const active = m && !foreignLive ? activeBoundAgent(m) : undefined;
   if (m && active) return storedRecapOptions(m, active);
   const modern = liveCodexThreadId(id);
-  if (modern) return { preferCodex: true, codexSessionId: modern, codexHome: cachedCodexThread(modern)?.codexHome, cwd: m?.cwd };
+  if (modern) {
+    const boundHome = modern === m?.codexSessionId ? m.codexHome : undefined;
+    return { preferCodex: true, codexSessionId: modern, codexHome: boundHome ?? cachedCodexThread(modern)?.codexHome, cwd: m?.cwd };
+  }
   const liveAgy = liveAgyTranscript(id);
   if (liveAgy) {
     return { cwd: m?.cwd, preferAgy: true, agySessionId: agySessionIdFromFile(liveAgy) };
@@ -1090,8 +1096,8 @@ function recapOptions(id: string, m?: SessionMeta): RecapOptions {
   }
   const live = liveCodexTranscript(id);
   if (live) {
-    const match = live.match(/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/i);
-    return { cwd: m?.cwd, preferCodex: true, codexSessionId: match?.[1], codexHome: codexRollout(live)?.home };
+    const exact = codexRollout(live);
+    if (exact) return { cwd: m?.cwd, preferCodex: true, codexSessionId: exact.id, codexHome: exact.home };
   }
   if (m?.codexSessionId || m?.recapAgent === 'codex' || m?.agent === 'codex') {
     return { cwd: m?.cwd, preferCodex: true, codexSessionId: m?.codexSessionId ?? m?.recapSessionId, codexHome: m?.codexHome };

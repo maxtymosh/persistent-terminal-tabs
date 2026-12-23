@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import * as zlib from 'node:zlib';
 import * as cp from 'child_process';
 
 export interface CodexBinding { id: string; home: string }
@@ -51,17 +52,51 @@ export function codexHomes(): string[] {
     path.join(os.homedir(), '.codex-cli'), ...observedHomes, ...Object.values(savedCodexBindings()).map(b => b.home)]
     .filter((p): p is string => !!p && path.isAbsolute(p)))];
 }
+// Node 22.15+ exposes Zstandard. Older extension hosts still support plain rollouts.
+const { zstdDecompressSync } = zlib as typeof zlib & {
+  zstdDecompressSync?: (input: Buffer, options: { maxOutputLength: number; finishFlush: number }) => Buffer;
+};
+const HEADER_LIMIT = 256 * 1024;
+
+/** Read only enough compressed input for the metadata line. Zstd emits whole blocks,
+ * so allow one extra block and reduce the prefix if it expands past the output cap. */
+function compressedHeader(input: Buffer): Buffer | undefined {
+  if (!zstdDecompressSync) return undefined;
+  let low = 1, high = input.length;
+  let size = Math.min(32768, high);
+  while (low <= high) {
+    try {
+      // Flush available blocks without requiring the end of the frame (Node 24+).
+      const decoded = zstdDecompressSync(input.subarray(0, size), {
+        maxOutputLength: HEADER_LIMIT * 2,
+        finishFlush: 1, // ZSTD_e_flush
+      });
+      const end = decoded.indexOf(10);
+      if (end >= 0) return end <= HEADER_LIMIT ? decoded.subarray(0, end) : undefined;
+      if (decoded.length >= HEADER_LIMIT) return undefined;
+      low = size + 1;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ERR_BUFFER_TOO_LARGE') return undefined;
+      high = size - 1;
+    }
+    size = Math.floor((low + high) / 2);
+  }
+  return undefined;
+}
 /** Only rollout paths with matching native metadata qualify; never inspect credentials. */
 export function codexRollout(file: string): CodexRollout | undefined {
   const normalized = path.resolve(file);
-  const match = normalized.match(new RegExp(`^(.*)[/\\\\]sessions[/\\\\].*[/\\\\]rollout-[^/\\\\]+-(${UUID})\\.jsonl$`, 'i'));
+  const match = normalized.match(new RegExp(`^(.*)[/\\\\]sessions[/\\\\].*[/\\\\]rollout-[^/\\\\]+-(${UUID})\\.jsonl(?:\\.zst)?$`, 'i'));
   if (!match) return undefined;
   let fd: number | undefined;
   try {
     fd = fs.openSync(file, 'r');
-    const buffer = Buffer.alloc(256 * 1024);
+    const buffer = Buffer.alloc(file.endsWith('.zst') ? HEADER_LIMIT + 128 * 1024 : HEADER_LIMIT);
     const length = fs.readSync(fd, buffer, 0, buffer.length, 0);
-    const first = buffer.subarray(0, length).toString('utf8').split('\n')[0];
+    const input = buffer.subarray(0, length);
+    const header = file.endsWith('.zst') ? compressedHeader(input) : input;
+    if (!header) return undefined;
+    const first = header.toString('utf8').split('\n', 1)[0];
     const row = JSON.parse(first);
     if (row.type !== 'session_meta' || (row.payload?.id ?? row.payload?.session_id) !== match[2]) return undefined;
     return { id: match[2], home: match[1], file: normalized };
@@ -71,7 +106,7 @@ export function codexRollout(file: string): CodexRollout | undefined {
 /** Exact identity only. Duplicate copies in different profiles require an explicit home. */
 export function findCodexRollout(id: string, home?: string): CodexRollout | undefined {
   if (!new RegExp(`^${UUID}$`, 'i').test(id)) return undefined;
-  const matches: CodexRollout[] = [];
+  const matches = new Map<string, CodexRollout>();
   for (const base of home ? [home] : codexHomes()) {
     const stack = [path.join(base, 'sessions')];
     let scanned = 0;
@@ -83,14 +118,18 @@ export function findCodexRollout(id: string, home?: string): CodexRollout | unde
         if (++scanned > 20000) break;
         const file = path.join(dir, entry.name);
         if (entry.isDirectory()) stack.push(file);
-        else if (entry.isFile() && entry.name.endsWith(`-${id}.jsonl`)) {
+        else if (entry.isFile() && (entry.name.endsWith(`-${id}.jsonl`) || entry.name.endsWith(`-${id}.jsonl.zst`))) {
           const found = codexRollout(file);
-          if (found) matches.push(found);
+          if (found) {
+            // Compression or resume may briefly leave both forms at the same path.
+            const stem = file.replace(/\.zst$/, '');
+            if (!matches.has(stem) || file === stem) matches.set(stem, found);
+          }
         }
       }
     }
   }
-  return matches.length === 1 ? matches[0] : undefined;
+  return matches.size === 1 ? matches.values().next().value : undefined;
 }
 /** One bounded asynchronous probe of the verified foreground owners, never their tool descendants. */
 export async function probeCodexBindings(pids: number[]): Promise<Map<number, CodexObservation>> {

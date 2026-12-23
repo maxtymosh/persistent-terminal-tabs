@@ -373,6 +373,11 @@ export async function generateRecap(id: string, opts: RecapOptions = {}): Promis
   }
   const file = transcriptFile(id, opts);
   if (!file) { opts.onDiagnostic?.('No transcript found for this chat'); return null; }
+  // Compressed archives are identity evidence. Leave message decoding to the history API.
+  if (file.endsWith('.jsonl.zst')) {
+    opts.onDiagnostic?.('Compressed Codex chat needs the history API for recap text');
+    return null;
+  }
   const convo = condense(file);
   if (!convo) { opts.onDiagnostic?.('Transcript has no conversation text yet'); return summaryFallback(file); }
   const result = await generateWithFallback(`${PROMPT}\n\nCONVERSATION:\n${convo}`, opts);
