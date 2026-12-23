@@ -53,3 +53,44 @@ test('foreground observation finds custom profile without reading credentials an
  };
  try{const result=await require('../out/codex-profile').probeCodexBindings([123,123,456]);assert.equal(calls,1);assert.deepEqual(result.get(123),{home:root+'/private-profile'});assert.equal(result.has(456),false)}finally{cp.execFile=original}
 });
+
+test('cold restore verifies compressed Codex headers without rewriting archives or guessing a profile', t => {
+  const { zstdCompressSync } = require('node:zlib');
+  const p = require('../out/codex-profile');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ptt-compressed-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const id = 'ef034abc-1234-4234-8234-123456789abc';
+  const metadata = uuid => JSON.stringify({ type: 'session_meta', payload: { id: uuid } }) + '\n';
+  const write = (home, bytes) => {
+    const dir = path.join(home, 'sessions', '2026', '11', '01');
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, 'rollout-test-' + id + '.jsonl.zst');
+    fs.writeFileSync(file, bytes);
+    return file;
+  };
+  const other = path.join(root, 'other');
+  const previous = os.homedir;
+  os.homedir = () => root;
+  t.after(() => { os.homedir = previous; });
+  const home = path.join(root, '.codex');
+  const archive = zstdCompressSync(metadata(id) + 'a'.repeat(4000000));
+  const file = write(home, archive);
+  assert.deepEqual(p.findCodexRollout(id), { id, home, file });
+  assert.deepEqual(fs.readFileSync(file), archive);
+  assert.equal(fs.existsSync(file.slice(0, -4)), false);
+  const plain = file.slice(0, -4);
+  fs.writeFileSync(plain, metadata(id));
+  assert.equal(p.findCodexRollout(id, home)?.file, plain);
+  fs.unlinkSync(plain);
+  p.registerCodexHome(other);
+  write(other, archive);
+  assert.equal(p.findCodexRollout(id), undefined);
+  assert.equal(p.findCodexRollout(id, other).home, other);
+  write(other, zstdCompressSync(metadata('wrong')));
+  assert.equal(p.findCodexRollout(id, other), undefined);
+  write(other, Buffer.from('broken'));
+  assert.equal(p.findCodexRollout(id, other), undefined);
+  const large = Buffer.concat([Buffer.from(metadata(id)), require('node:crypto').randomBytes(600000)]);
+  write(home, zstdCompressSync(large));
+  assert.equal(p.findCodexRollout(id, home)?.file, file);
+});

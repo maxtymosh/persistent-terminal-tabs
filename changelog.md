@@ -1,3 +1,7 @@
+## 1.6.3 — 22 Dec, 2026
+
+- Reopen older Codex conversations after Codex compresses their history. Keep the saved profile when a shared history index reports the same conversation under a different home.
+
 ## 1.6.2 — 22 Dec, 2026
 
 - **Restore and Continue Previous Chats** asks stopped Claude and Codex chats to pick up unfinished work after a crash. Live sessions reconnect quietly. **Restore Previous Tabs** still opens history without submitting a request.

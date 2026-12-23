@@ -55,6 +55,8 @@ PTT works with terminal-based agents. ChatGPT conversations in a browser and cha
 
 After a restart, a **purple dot** marks a tab that was open when its tmux session stopped. Click it to reopen one chat. Use **Restore Previous Tabs** in the Sessions toolbar or run **Persistent Terminal Tabs: Restore Previous Tabs** from the Command Palette to reopen the set together. PTT reconnects to surviving sessions and starts missing ones from available history. It leaves open terminals alone and asks before opening more than 12 chats.
 
+Older Codex chats can be stored as compressed history. PTT verifies the original conversation ID directly in the archive on VS Code builds with Node Zstandard support. The archive stays in place. If two profiles contain the same ID, PTT needs its saved profile to choose between them.
+
 To resume work after a crash, choose **Restore and Continue Previous Chats** (play button) instead. Each stopped Claude or Codex conversation with verified history gets a message asking it to check the last request, continue unfinished work, and stop if it needs your approval or has already finished. This can start new model turns and tool calls. PTT spaces out restarts by five seconds. It reports how many continuation requests it launched. Check the conversation for the actual outcome.
 
 Use this action **before** opening the tabs. Live sessions only reconnect, even when idle. Ordinary restore, single clicks and automatic startup send no messages. Codex accepts the standard `resume {id}` template and `resume {id} --no-daemon`. Other templates and providers reopen without a prompt.

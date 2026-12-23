@@ -121,3 +121,7 @@ The tab's `claude` wrapper pins `--session-id <PTT id>`, but an account launcher
 - Cold restore exports `TT_CLAUDE_SESSION_ID`; the tab wrapper resumes that transcript first, then the PTT-id transcript, else pins a new conversation. Explicit session flags still pass through.
 - Limit: a chat must be observed running once with this version. Already-exited unpinned chats remain unbound. Evidence: [verification](../../docs/development/claude-identity-verification.md).
 
+
+## 1.6.3 — Compressed Codex recovery
+
+Cold lookup validates the exact ID in session metadata for plain and Zstandard rollouts. Only the bounded header is decoded, in memory. Both suffixes at a single verified path count once. Separate copies stay ambiguous without a profile. Missing decoder support leaves compressed history untouched. Codex owns message retrieval for compressed archives through its history API. A screen title backed by a shared database cannot move an existing ID to a different profile. The foreground process can still supply exact rollout evidence.
