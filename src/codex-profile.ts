@@ -54,7 +54,7 @@ export function codexHomes(): string[] {
 }
 // Node 22.15+ exposes Zstandard. Older extension hosts still support plain rollouts.
 const { zstdDecompressSync } = zlib as typeof zlib & {
-  zstdDecompressSync?: (input: Buffer, options: { maxOutputLength: number }) => Buffer;
+  zstdDecompressSync?: (input: Buffer, options: { maxOutputLength: number; finishFlush: number }) => Buffer;
 };
 const HEADER_LIMIT = 256 * 1024;
 
@@ -66,7 +66,11 @@ function compressedHeader(input: Buffer): Buffer | undefined {
   let size = Math.min(32768, high);
   while (low <= high) {
     try {
-      const decoded = zstdDecompressSync(input.subarray(0, size), { maxOutputLength: HEADER_LIMIT * 2 });
+      // Flush available blocks without requiring the end of the frame (Node 24+).
+      const decoded = zstdDecompressSync(input.subarray(0, size), {
+        maxOutputLength: HEADER_LIMIT * 2,
+        finishFlush: 1, // ZSTD_e_flush
+      });
       const end = decoded.indexOf(10);
       if (end >= 0) return end <= HEADER_LIMIT ? decoded.subarray(0, end) : undefined;
       if (decoded.length >= HEADER_LIMIT) return undefined;
