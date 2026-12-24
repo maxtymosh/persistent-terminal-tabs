@@ -311,9 +311,13 @@ test('bulk suspension remembers only eligible detached tabs',async()=>{
 const HOUR = 3600000;
 const history = path.join(home,'chat.jsonl');
 const idleClaude = (id, extra={}) => ({id, agentCommand:'claude', agentPid:Number(id.slice(0,8))+100, claudeSessionId:id, idleSince:Date.now()-2*HOUR, background:false, ramMB:500, ...extra});
-async function sleepHost(live, settings={autoSleepMinutes:60}, options={}) {
-  fs.writeFileSync(history,'{}');
+const answered = {type:'assistant',message:{stop_reason:'end_turn',content:[]}};
+function writeHistory(...rows) {
+  fs.writeFileSync(history,rows.map(row=>JSON.stringify(row)).join('\n'));
   fs.utimesSync(history,new Date(Date.now()-2*HOUR),new Date(Date.now()-2*HOUR));
+}
+async function sleepHost(live, settings={autoSleepMinutes:60}, options={}) {
+  writeHistory(answered);
   const host=await start({live,settings,...options});
   for(const chat of live)host.control.files[chat.claudeSessionId]=history;
   host.sweep=()=>host.control.timers['every 60000']();
@@ -363,7 +367,8 @@ test('every doubt keeps a chat awake',async()=>{
     'unsent text':host=>{host.control.screens[a]='❯\u00a0can we do\n────'},
     'history missing':host=>{host.control.files={}},
     'its helper agents still write':()=>fs.utimesSync(history,new Date(),new Date()),
-    'a reminder is set':()=>{fs.writeFileSync(history,JSON.stringify({type:'user',toolUseResult:{id:'a1',nextFireAt:Date.now()+HOUR}}));fs.utimesSync(history,new Date(Date.now()-2*HOUR),new Date(Date.now()-2*HOUR))},
+    'a reminder is set':()=>writeHistory({type:'user',toolUseResult:{id:'a1',nextFireAt:Date.now()+HOUR}},answered),
+    'stopped at its usage limit':()=>writeHistory(answered,{...answered,isApiErrorMessage:true}),
     'tmux did not answer':host=>{host.control.fail=true},
     'Keep Awake':host=>host.call('toggleKeepAwake',a),
   })){
@@ -411,7 +416,15 @@ test('Codex sleeps only with the exact conversation it has open',async()=>{
     Date.now=()=>clock()+61*60000;
     await host.sweep();
     assert.deepEqual(host.killed,[],'its conversation could not be identified');
-    host.control.bindings=new Map([[7,{id:thread,home}]]);
+    host.control.bindings=new Map([[7,{id:thread,home,file:history}]]);
+    writeHistory({type:'event_msg',payload:{type:'task_started'}});
+    await host.sweep();
+    assert.deepEqual(host.killed,[],'its last turn has not finished');
+    writeHistory({type:'event_msg',payload:{type:'task_complete'}});
+    fs.utimesSync(history,new Date(Date.now()),new Date(Date.now()));
+    await host.sweep();
+    assert.deepEqual(host.killed,[],'its history was written just now');
+    writeHistory({type:'event_msg',payload:{type:'task_complete'}});
     await host.sweep();
   } finally { Date.now=clock; }
   assert.deepEqual(host.killed,[a.slice(0,8)]);
@@ -446,10 +459,10 @@ test('after a restart the recovery command runs once, chats it started reconnect
   const live=[];
   process.env.VSCODE_IPC_HOOK='internal';
   const host=await start({live,settings:{recoveryCommand:`echo "$VSCODE_IPC_HOOK|$COLORTERM|$HOME" >> '${log}'; echo ${c}; echo ${e}; echo ${a}`}});
-  delete process.env.VSCODE_IPC_HOOK;
   const wait=recover(host);
   live.push(a,b);
   await wait;
+  delete process.env.VSCODE_IPC_HOOK;
   assert.match(fs.readFileSync(log,'utf8'),/^\|truecolor\|\/.+\n$/);
   assert.deepEqual(host.terminals.map(t=>[t.action,t.id]),[['attach',a],['attach',b]]);
   assert.deepEqual(asleep(),[c],'a running chat and a closed tab are not marked');

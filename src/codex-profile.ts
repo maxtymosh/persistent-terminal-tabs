@@ -5,7 +5,7 @@ import * as zlib from 'node:zlib';
 import * as cp from 'child_process';
 
 export interface CodexBinding { id: string; home: string }
-export interface CodexObservation { id?: string; home: string }
+export interface CodexObservation { id?: string; home: string; file?: string }
 const observedHomes = new Set<string>();
 export function registerCodexHome(home: string): void { if (path.isAbsolute(home)) observedHomes.add(home); }
 export interface CodexRollout extends CodexBinding { file: string }
@@ -141,7 +141,7 @@ export async function probeCodexBindings(pids: number[]): Promise<Map<number, Co
     cp.execFile(lsof, ['-a', '-p', owners.join(','), '-Fpn'], { encoding: 'utf8', timeout: 2000, maxBuffer: 8 * 1024 * 1024 },
       (error, stdout) => resolve(error?.killed ? '' : stdout || ''));
   });
-  const candidates = new Map<number, Map<string, CodexBinding>>();
+  const candidates = new Map<number, Map<string, CodexRollout>>();
   const homes = new Map<number, Set<string>>();
   let pid = 0;
   for (const line of output.split('\n')) {
@@ -151,8 +151,8 @@ export async function probeCodexBindings(pids: number[]): Promise<Map<number, Co
     if (database) { const values = homes.get(pid) ?? new Set<string>(); values.add(database[1]); homes.set(pid, values); }
     const found = codexRollout(line.slice(1));
     if (!found) continue;
-    const choices = candidates.get(pid) ?? new Map<string, CodexBinding>();
-    choices.set(`${found.home}\0${found.id}`, { id: found.id, home: found.home });
+    const choices = candidates.get(pid) ?? new Map<string, CodexRollout>();
+    choices.set(`${found.home}\0${found.id}`, found);
     candidates.set(pid, choices);
   }
   for (const [owner, values] of homes) if (values.size === 1) result.set(owner, { home: [...values][0] });

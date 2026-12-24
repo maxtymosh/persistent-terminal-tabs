@@ -73,7 +73,7 @@ Set `terminalTabs.recoveryCommand` to your own shell command, and PTT runs it on
 
 Every running agent uses memory, even with nothing to do. Set `terminalTabs.autoSleepMinutes` to `60`, for example, and PTT puts a Claude or Codex chat to sleep after an idle hour. The tab stays, with a gray crescent. Click it to continue the same conversation.
 
-A chat stays awake while it works, waits for your answer, holds text you have not sent, runs a command in the background or has a reminder set. The selected chat stays awake too, and so does its split group while you use the window. When PTT cannot tell, it leaves the chat awake. Choose **Keep Awake On/Off** in a chat's menu to exclude it. **Put Idle Chats to Sleep Now** in the Sessions menu skips the wait. Automatic sleep is off until you set the minutes.
+A chat stays awake while it or one of its helper agents works, waits for your answer, holds text you have not sent, runs a command in the background or has a reminder set. A turn that stopped on an error, such as a usage limit, counts as unfinished work. The selected chat stays awake too, and so does its split group while you use the window. When PTT cannot tell, it leaves the chat awake. Choose **Keep Awake On/Off** in a chat's menu to exclude it. **Put Idle Chats to Sleep Now** in the Sessions menu skips the wait. Automatic sleep is off until you set the minutes.
 
 ## What survives closing VS Code?
 

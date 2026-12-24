@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const {IdleClock, inputIsEmpty, lastWrite, timerUntil} = require('../out/auto-sleep');
+const {IdleClock, claudeTurnFinished, codexTurnFinished, inputIsEmpty, lastWrite, timerUntil} = require('../out/auto-sleep');
 const {runsCommands} = require('../out/working-status');
 
 const E = '\u001b[';
@@ -109,4 +109,30 @@ test('a chat with a reminder still to come is not finished', async t => {
   fs.writeFileSync(file, 'the same moment, so it is not read again');
   fs.utimesSync(file, written, written);
   assert.equal(await timerUntil(file), fires);
+});
+
+test('only a turn that ended properly is finished', t => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ptt-turn-')), 'chat.jsonl');
+  t.after(() => fs.rmSync(path.dirname(file), {recursive:true, force:true}));
+  const ends = (check, ...rows) => { fs.writeFileSync(file, rows.map(r => JSON.stringify(r)).join('\n') + '\n'); return check(file); };
+  const user = (content, extra) => ({type:'user', message:{content}, ...extra});
+  const bot = (stop_reason, extra) => ({type:'assistant', message:{stop_reason, content:[{type:'text', text:'…'}]}, ...extra});
+  const claude = (...rows) => ends(claudeTurnFinished, user('publish the page'), ...rows);
+  assert.equal(claude(bot('end_turn')), true);
+  assert.equal(claude(bot('end_turn'), {type:'system'}, {type:'last-prompt'}), true, 'other records do not matter');
+  assert.equal(claude(bot('stop_sequence', {isApiErrorMessage:true})), false, 'a usage limit: Claude continues by itself later');
+  assert.equal(claude(), false, 'not answered yet');
+  assert.equal(claude(bot('tool_use')), false);
+  assert.equal(claude(bot('tool_use'), user([{type:'tool_result', content:'ok'}])), false);
+  assert.equal(claude(bot('tool_use'), user([{type:'text', text:'[Request interrupted by user for tool use]'}])), true, 'stopped on purpose');
+  assert.equal(claude(bot('end_turn'), user('<command-name>/usage</command-name>'), user('<local-command-stdout>…')), true);
+  assert.equal(claude(bot('tool_use', {isSidechain:true}), bot('end_turn'), bot('tool_use', {isSidechain:true})), true);
+  assert.equal(claude(bot('end_turn'), user('<task-notification>\nstopped before the previous session ended')), true);
+  assert.equal(ends(claudeTurnFinished, {type:'system'}), false, 'nothing to go by');
+  const codex = (...types) => ends(codexTurnFinished, ...types.map(p => ({type:'event_msg', payload:typeof p === 'string' ? {type:p} : p})), {type:'turn_context', payload:{cwd:'/'}});
+  assert.equal(codex('task_started', 'task_complete'), true);
+  assert.equal(codex('task_started', {type:'task_complete', error:'usage limit'}), false);
+  assert.equal(codex('task_started', 'turn_aborted'), true);
+  assert.equal(codex('task_complete', 'task_started'), false);
+  assert.equal(codex(), false);
 });

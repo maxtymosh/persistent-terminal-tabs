@@ -1,6 +1,6 @@
 ## 1.7.0 — 24 Dec, 2026
 
-- Idle chats can sleep by themselves to free memory. Set `terminalTabs.autoSleepMinutes`. Click the crescent to continue the same conversation. Unfinished work, open questions, unsent text, background commands and reminders keep a chat awake. Use Keep Awake to exclude a chat, or Put Idle Chats to Sleep Now to skip the wait.
+- Idle chats can sleep by themselves to free memory. Set `terminalTabs.autoSleepMinutes`. Click the crescent to continue the same conversation. Unfinished work, open questions, unsent text, helper agents, background commands and reminders keep a chat awake. Use Keep Awake to exclude a chat, or Put Idle Chats to Sleep Now to skip the wait.
 - PTT can run your own recovery command when open tabs have lost their sessions after a restart. See `terminalTabs.recoveryCommand`.
 - A Claude chat that moved into another folder while working reopens from the folder it was started in, where Claude can find it.
 

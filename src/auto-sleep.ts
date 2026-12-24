@@ -66,6 +66,49 @@ export function inputIsEmpty(screen: string): boolean {
   return typed(at) === '' && (typed(at + 1) === '' || /^\s*[─━╰└]/.test(lines[at + 1].shown));
 }
 
+/** The newest rows of a history file, last one first. */
+function* newestRows(file: string): Generator<Record<string, any>> {
+  const fd = fs.openSync(file, 'r');
+  let lines: string[];
+  try {
+    const size = fs.fstatSync(fd).size;
+    const buffer = Buffer.alloc(Math.min(size, 2 * 1024 * 1024));
+    fs.readSync(fd, buffer, 0, buffer.length, size - buffer.length);
+    lines = buffer.toString('utf8').split('\n');
+  } finally { fs.closeSync(fd); }
+  while (lines.length) {
+    try { yield JSON.parse(lines.pop()!); } catch { /* a blank line, or one cut off at the start of the buffer */ }
+  }
+}
+
+/**
+ * Did the last turn of a Claude conversation end by itself or by the user's own interruption? One that stopped on an
+ * error is unfinished. After a usage limit Claude even continues without being asked, but only while it is running.
+ */
+export function claudeTurnFinished(file: string): boolean {
+  for (const row of newestRows(file)) {
+    if (row.isSidechain || (row.type !== 'user' && row.type !== 'assistant')) continue;
+    if (row.type === 'assistant') return !row.isApiErrorMessage && ['end_turn', 'stop_sequence'].includes(row.message?.stop_reason);
+    const content = row.message?.content;
+    const text: string = typeof content === 'string' ? content : Array.isArray(content) ? content.map(part => part?.text ?? '').join(' ') : '';
+    // Local slash commands, and the note Claude adds about tasks of an earlier process, are not turns.
+    if (/^\s*(?:<local-command|<command-name>|Caveat:)/.test(text) || /^\s*<task-notification>[\s\S]*before the previous session ended/.test(text)) continue;
+    return text.includes('[Request interrupted by user');
+  }
+  return false;
+}
+
+/** The same for Codex, which records the start and the end of every turn. */
+export function codexTurnFinished(file: string): boolean {
+  for (const { type, payload } of newestRows(file)) {
+    if (type !== 'event_msg') continue;
+    if (payload?.type === 'task_complete') return !payload.error;
+    if (payload?.type === 'turn_aborted') return true;
+    if (payload?.type === 'task_started') return false;
+  }
+  return false;
+}
+
 /** When a Claude conversation was last written, including the logs of helper agents that outlive its own turn. */
 export function lastWrite(file: string): number {
   let newest = fs.statSync(file).mtimeMs;

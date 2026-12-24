@@ -4,7 +4,7 @@ import { isAgentWorking } from './working-status';
 import { dockBesideTerminal, hasExistingPttState, initializeViewLocation } from './view-location';
 import { AgentStatus, UNKNOWN_STATUS } from './agent-status';
 import { cachedCodexThread, configureCodexHistory, matchCodexScreen, refreshCodexThreads } from './codex-history';
-import { IdleClock, inputIsEmpty, lastWrite, timerUntil } from './auto-sleep';
+import { IdleClock, claudeTurnFinished, codexTurnFinished, inputIsEmpty, lastWrite, timerUntil } from './auto-sleep';
 import * as vscode from 'vscode';
 import * as cp from 'child_process';
 import { randomUUID } from 'crypto';
@@ -1543,13 +1543,14 @@ function putToSleep(sessions: TmuxSessionInfo[]): void {
 /** May this idle chat sleep? It must hold an exact, saved conversation and nothing that stopping it would lose. */
 async function maySleep(session: TmuxSessionInfo, id: string, meta: SessionMeta, minutes: number): Promise<boolean> {
   if (session.background !== false || !inputIsEmpty(await captureScreen(id))) return false;
+  const quiet = (file: string): boolean => Date.now() - lastWrite(file) >= Math.max(minutes, 2) * 60_000;
   if (session.agentCommand === 'claude') {
     const file = session.claudeSessionId && transcriptFile(session.claudeSessionId);
-    return !!file && Date.now() - lastWrite(file) >= Math.max(minutes, 2) * 60_000 && await timerUntil(file) < Date.now();
+    return !!file && quiet(file) && claudeTurnFinished(file) && await timerUntil(file) < Date.now();
   }
   if (session.agentCommand === 'codex') {
     const live = (await probeCodexBindings([session.agentPid!])).get(session.agentPid!);
-    if (!live?.id || !hasCodexSession(live.id, live.home)) return false;
+    if (!live?.id || !live.file || !quiet(live.file) || !codexTurnFinished(live.file)) return false;
     if (meta.codexSessionId !== live.id || meta.codexHome !== live.home) {
       rememberCodexLink(id, live.id, live.home);
       Object.assign(meta, { codexSessionId: live.id, codexHome: live.home });
