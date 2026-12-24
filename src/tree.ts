@@ -1,3 +1,4 @@
+import * as path from 'path';
 import { AgentStatus } from './agent-status';
 import * as vscode from 'vscode';
 import { NEW_GROUP, StateStore, agentDisplayName } from './state';
@@ -137,6 +138,7 @@ export class TabsTree
     const open = this.isOpen(node.id);
     const detached = !open && this.sessionAlive(node.id);
     const recover = !open && !detached && this.recoverable(node.id);
+    const sleeping = !open && !detached && !recover && meta?.sleeping === true;
     const working = (open || detached) && this.isWorking(node.id);
     const status = (open || detached) ? this.agentStatus?.(node.id) : undefined;
     const detail = status?.state === 'unknown' ? 'Work status unknown — no reliable signal'
@@ -145,23 +147,31 @@ export class TabsTree
     const state = working ? '🔵 Working — agent reports active work'
       : open ? '🟢 Open — terminal attached'
       : detached ? '🟡 Detached — running in background; click to reattach'
-      : recover ? '🟣 Previously open — tmux stopped. Click to reopen from saved history or use Restore Previous Tabs.'
-      : '⚪ Suspended — no process; click to resume from transcript';
+      : recover ? 'Interrupted — tmux stopped while this tab was open. Click to reopen or use Restore Previous Tabs.'
+      : sleeping ? 'Sleeping — session suspended. Click to wake from saved history.'
+      : 'Closed — click to open';
     // Tooltip: state, then the AI recap (the searchable summary), then the folder. Press ✨ to (re)generate the recap.
     const tip = new vscode.MarkdownString(undefined, true);
     tip.appendMarkdown(`**${meta?.title || node.id.slice(0, 8)}**\n\n${state}${detail ? `\n\n${detail}` : ''}\n\n`);
     tip.appendMarkdown(meta?.recap ? `${meta.recap}\n\n` : '_No recap yet — press ✨ to generate._\n\n');
     if (meta?.cwd) tip.appendMarkdown(`\`${meta.cwd}\``);
     item.tooltip = tip;
-    item.iconPath = new vscode.ThemeIcon(
-      open || detached || recover ? (!working && status?.state === 'waiting' ? 'bell' : 'circle-filled') : 'circle-outline',
-      working ? new vscode.ThemeColor('charts.blue')
-        : recover ? new vscode.ThemeColor('charts.purple')
-        : status?.state === 'unknown' ? new vscode.ThemeColor('descriptionForeground')
-        : open ? new vscode.ThemeColor('charts.green')
-        : detached ? new vscode.ThemeColor('charts.yellow')
-        : undefined,
-    );
+    if (sleeping || recover) {
+      item.accessibilityInformation = { label: `${item.label}, ${sleeping ? 'sleeping' : 'interrupted'}` };
+      item.iconPath = sleeping
+        ? vscode.Uri.file(path.join(__dirname, '..', 'media', 'sleep.svg'))
+        : new vscode.ThemeIcon('warning', new vscode.ThemeColor('charts.purple'));
+    } else if (open || detached) {
+      const color = working ? 'charts.blue'
+        : status?.state === 'unknown' ? 'descriptionForeground'
+        : open ? 'charts.green' : 'charts.yellow';
+      item.iconPath = new vscode.ThemeIcon(
+        !working && status?.state === 'waiting' ? 'bell' : 'circle-filled',
+        new vscode.ThemeColor(color),
+      );
+    } else {
+      item.iconPath = new vscode.ThemeIcon('circle-outline');
+    }
     // single click opens / focuses the terminal
     item.command = { command: 'terminalTabs.openTab', title: 'Open', arguments: [node] };
     return item;

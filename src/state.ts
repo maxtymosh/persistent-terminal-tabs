@@ -45,6 +45,8 @@ export interface SessionMeta {
   activeAgent?: AgentKind;
   /** true once the user manually renamed the chat — auto-naming/recap then never overwrites the title. */
   titleLocked?: boolean;
+  /** Explicitly suspended by PTT. Old closed rows carry no sleep evidence. */
+  sleeping?: true;
 }
 
 /** Exact provider conversation saved for one agent in this tab, if any. */
@@ -301,12 +303,16 @@ export class StateStore {
   }
 
   /** Save at the action boundary. A power loss gives us no shutdown callback. */
-  rememberOpen(ids: Iterable<string>, open: boolean): void {
+  rememberTabs(ids: Iterable<string>, state: 'open' | 'closed' | 'sleeping'): void {
     const next = new Set(this.tracksOpenTabs ? this.data.openIds : []);
     let changed = false;
     for (const id of ids) {
-      if (open && this.has(id) && !next.has(id)) { next.add(id); changed = true; }
-      if (!open && next.delete(id)) changed = true;
+      const meta = this.meta(id);
+      if (!meta || !this.has(id)) continue;
+      if (state === 'open' && !next.has(id)) { next.add(id); changed = true; }
+      if (state !== 'open' && next.delete(id)) changed = true;
+      if (state === 'sleeping' && !meta.sleeping) { meta.sleeping = true; changed = true; }
+      if (state !== 'sleeping' && meta.sleeping) { delete meta.sleeping; changed = true; }
     }
     if (!changed) return;
     this.data.openIds = [...next];

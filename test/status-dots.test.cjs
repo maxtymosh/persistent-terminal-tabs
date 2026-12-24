@@ -16,7 +16,7 @@ Module._load = function(name, ...args) {
 const {TabsTree} = require('../out/tree');
 Module._load=original;
 
-test('status dot renders blue working, green attached, yellow detached, grey suspended', () => {
+test('status dot renders blue working, green attached, yellow detached, outline closed', () => {
   let open=false, alive=false, working=false;
   const tree=new TabsTree({meta:()=>({title:'test'}),groups:[]},()=>open,()=>{},()=>alive,()=>working);
   const item=()=>tree.getTreeItem({kind:'tab',id:'test',group:'group'}).iconPath;
@@ -107,7 +107,7 @@ test('a previously open chat turns purple only when the terminal and tmux are bo
   const tree=new TabsTree({meta:()=>({title:'test'}),groups:[]},()=>open,()=>{},()=>alive,()=>false,
     ()=>({state:'idle',source:'test'}),()=>remembered);
   const icon=()=>tree.getTreeItem({kind:'tab',id:'test',group:'group'}).iconPath;
-  assert.equal(icon().id,'circle-filled');
+  assert.equal(icon().id,'warning');
   assert.equal(icon().color.id,'charts.purple');
   alive=true;
   assert.equal(icon().color.id,'charts.yellow');

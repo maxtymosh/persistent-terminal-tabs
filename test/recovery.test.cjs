@@ -34,7 +34,7 @@ test.after(() => {
 });
 
 // Recreate the host module over the same on-disk slice, without deactivating the old one.
-async function start({live = [], adopted, auto = false, fail = false, closeToDrop = false} = {}) {
+async function start({live = [], adopted, auto = false, fail = false, closeToDrop = false, suspendOnClose = false} = {}) {
   const terminals = [], handlers = new Map(), warnings = [], killed = [];
   const control = {fail, answer:'Restore', launches:[]};
   const hook = {dispose(){}};
@@ -47,7 +47,7 @@ async function start({live = [], adopted, auto = false, fail = false, closeToDro
     ThemeColor:class{constructor(id){this.id=id}}, MarkdownString:class{appendMarkdown(){}},
     TreeItemCollapsibleState:{None:0}, Uri:{file:fsPath=>({fsPath,scheme:'file'})},
     workspace:{workspaceFolders:[{uri:{scheme:'file',fsPath:key}}],getConfiguration:()=>({
-      get:(k,def)=>({codexResumeArgs:control.args,autoSuspendHours:0,openOnStartup:auto,autoRecapOnOpen:false,closeToDrop}[k] ?? def)})},
+      get:(k,def)=>({codexResumeArgs:control.args,autoSuspendHours:0,openOnStartup:auto,autoRecapOnOpen:false,closeToDrop,suspendOnClose}[k] ?? def)})},
     commands:{registerCommand:(name,fn)=>{handlers.set(name,fn);return hook},executeCommand:async()=>{}},
     window:{terminals,createOutputChannel:()=>({appendLine(){},show(){}}),createStatusBarItem:()=>({show(){}}),
       createTreeView:(_,options)=>{tree=options.treeDataProvider;return{selection:[],onDidChangeSelection:()=>hook}},
@@ -106,7 +106,8 @@ test('abrupt loss persists open tabs before shutdown and excludes closed, suspen
   assert.equal(StateStore.forWorkspace('different').wasOpen(a),false);
   const next=await start();
   for(const id of [a,d,e])assert.equal(next.icon(id).color.id,'charts.purple');
-  for(const id of [b,c,f])assert.equal(next.icon(id).id,'circle-outline');
+  for(const id of [b,f])assert.equal(next.icon(id).id,'circle-outline');
+  assert.equal(path.basename(next.icon(c).fsPath),'sleep.svg');
   await next.call('openTab',a);
   await Promise.all([next.call('restorePrevious'),next.call('restorePrevious')]);
   assert.equal(next.control.focus,a,'restoring other chats cannot take input away from an open chat');
@@ -236,4 +237,67 @@ test('a second tab bound to a live conversation is reopened quietly',async()=>{
   assert.equal(host.control.launches.length,1);
   assert.equal(host.control.launches[0].resumeId,c);
   assert.equal(host.control.launches[0].spec.recoveryPrompt,undefined);
+});
+
+
+test('sleep survives restart, stays out of both restores and clears on a quiet wake',async()=>{
+  seed(3,[a,b]);
+  const host=await start();
+  await host.call('suspendTab',b);
+  const next=await start({auto:true});
+  assert.deepEqual(next.terminals.map(t=>t.id),[a]);
+  await next.call('restoreAndContinue');
+  assert.equal(next.terminals.length,1);
+  assert.equal(path.basename(next.icon(b).fsPath),'sleep.svg');
+  assert.ok(fs.existsSync(next.icon(b).fsPath));
+  assert.equal(next.icon(c).id,'circle-outline');
+  next.control.failTab=b;
+  assert.throws(()=>next.call('openTab',b),/terminal unavailable/);
+  assert.equal(read().meta(b).sleeping,true);
+  next.control.failTab=undefined;
+  await next.call('openTab',b);
+  assert.equal(next.control.launches.at(-1).spec.recoveryPrompt,undefined);
+  assert.equal(read().wasOpen(b),true);
+  assert.equal(read().meta(b).sleeping,undefined);
+  assert.deepEqual(next.terminals.map(t=>t.id),[a,b]);
+  assert.equal(next.icon(b).id,'circle-filled');
+  const reboot=await start();
+  assert.equal(reboot.icon(b).id,'warning');
+  assert.equal(reboot.icon(b).color.id,'charts.purple');
+});
+
+test('a surviving tmux session takes precedence over a saved sleep marker',async()=>{
+  seed(2,[a]);
+  const host=await start();
+  await host.call('suspendTab',a);
+  const detached=await start({live:[a]});
+  assert.equal(detached.icon(a).color.id,'charts.yellow');
+  const adopted=await start({live:[a],adopted:a});
+  assert.equal(adopted.icon(a).color.id,'charts.green');
+  assert.equal(read().meta(a).sleeping,undefined);
+  assert.equal(read().wasOpen(a),true);
+});
+
+test('suspend on user close sleeps the tab but a process exit remains interrupted',async()=>{
+  seed(2);
+  const host=await start({suspendOnClose:true});
+  for(const id of [a,b])await host.call('openTab',id);
+  host.exit(a,3);
+  host.exit(b,2);
+  assert.deepEqual(host.killed,[a]);
+  const next=await start();
+  assert.equal(path.basename(next.icon(a).fsPath),'sleep.svg');
+  assert.equal(next.icon(b).id,'warning');
+});
+
+test('bulk suspension remembers only eligible detached tabs',async()=>{
+  seed(3,[a,b]);
+  const host=await start({live:[a,b],adopted:b});
+  host.control.answer='Suspend & free RAM';
+  await host.call('suspendClosed');
+  assert.deepEqual(host.killed,[a.slice(0,8)]);
+  const next=await start();
+  assert.equal(path.basename(next.icon(a).fsPath),'sleep.svg');
+  assert.equal(next.icon(b).id,'warning');
+  assert.equal(next.icon(c).id,'circle-outline');
 });
