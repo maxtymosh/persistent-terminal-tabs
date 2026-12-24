@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "task": "task-035",
+  "scope": "Sleep and interruption icons, local installation",
+  "reviewer": "Codex owning-session self-review for Max Tymoshyn",
+  "verdict": "Ship",
+  "baseRevision": "6e751100c60df5d0c2ab6408e854d47f14e091f9",
+  "sourceSha256": "a353ee4b1463ea11740cea96c8c03af8b2d350a7e5ce49867bfb7911c1f23fc9",
+  "checks": {
+    "review": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/sleep-icons-verification.md",
+        "sha256": "7b387c5317e3ba2f990a5d29ffee21fba8537b7645539ac1b356596a83cecd7e"
+      }
+    },
+    "tests": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/sleep-icons-verification.md",
+        "sha256": "7b387c5317e3ba2f990a5d29ffee21fba8537b7645539ac1b356596a83cecd7e"
+      }
+    },
+    "behavior": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/sleep-icons-verification.md",
+        "sha256": "7b387c5317e3ba2f990a5d29ffee21fba8537b7645539ac1b356596a83cecd7e"
+      }
+    },
+    "dependencyAudit": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/sleep-icons-verification.md",
+        "sha256": "7b387c5317e3ba2f990a5d29ffee21fba8537b7645539ac1b356596a83cecd7e"
+      }
+    },
+    "maps": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/sleep-icons-verification.md",
+        "sha256": "7b387c5317e3ba2f990a5d29ffee21fba8537b7645539ac1b356596a83cecd7e"
+      }
+    },
+    "ownership": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/sleep-icons-verification.md",
+        "sha256": "7b387c5317e3ba2f990a5d29ffee21fba8537b7645539ac1b356596a83cecd7e"
+      }
+    },
+    "acceptance": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/sleep-icons-verification.md",
+        "sha256": "7b387c5317e3ba2f990a5d29ffee21fba8537b7645539ac1b356596a83cecd7e"
+      }
+    }
+  },
+  "releaseVerdict": "Ship",
+  "nativeQA": {
+    "status": "pass",
+    "evidence": {
+      "path": "docs/development/sleep-icons-verification.md",
+      "sha256": "7b387c5317e3ba2f990a5d29ffee21fba8537b7645539ac1b356596a83cecd7e"
+    }
+  },
+  "releaseEvidence": {
+    "path": "docs/development/sleep-icons-verification.md",
+    "sha256": "7b387c5317e3ba2f990a5d29ffee21fba8537b7645539ac1b356596a83cecd7e"
+  }
+}
