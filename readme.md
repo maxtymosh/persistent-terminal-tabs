@@ -53,7 +53,7 @@ PTT works with terminal-based agents. ChatGPT conversations in a browser and cha
 
 ## Restore previous tabs
 
-After a restart, a **purple dot** marks a tab that was open when its tmux session stopped. Click it to reopen one chat. Use **Restore Previous Tabs** in the Sessions toolbar or run **Persistent Terminal Tabs: Restore Previous Tabs** from the Command Palette to reopen the set together. PTT reconnects to surviving sessions and starts missing ones from available history. It leaves open terminals alone and asks before opening more than 12 chats.
+After a restart, a **purple warning triangle** marks a tab that was open when its tmux session stopped. Click it to reopen one chat. Use **Restore Previous Tabs** in the Sessions toolbar or run **Persistent Terminal Tabs: Restore Previous Tabs** from the Command Palette to reopen the set together. PTT reconnects to surviving sessions and starts missing ones from available history. It leaves open terminals alone and asks before opening more than 12 chats.
 
 Older Codex chats can be stored as compressed history. PTT verifies the original conversation ID directly in the archive on VS Code builds with Node Zstandard support. The archive stays in place. If two profiles contain the same ID, PTT needs its saved profile to choose between them.
 
@@ -90,7 +90,18 @@ By default, a closed tmux chat stays running. PTT may suspend a closed, idle, re
 | `terminalTabs.projectSearchRoots` | Additional folders for the project picker |
 | `terminalTabs.autoRecapOnOpen` | Refresh AI recaps when conversations grow |
 
-Blue means verified working. Green means attached, yellow detached, purple previously open and stopped, and a grey outline parked. A bell means waiting for your input; a filled grey circle means the work state is unknown, not idle. Waiting icons retain green/yellow attachment colors; unknown attachment details are in the tooltip. Status refreshes every eight seconds by default.
+| Icon | Session state |
+| --- | --- |
+| Gray crescent | Sleeping. PTT suspended the session. Click to wake it from available history without sending a prompt. |
+| Purple warning triangle | Interrupted. The tab was open and tmux is gone. Click to reopen or use the restore commands above. |
+| Empty circle | Closed or unused. PTT has no record of an interruption or suspension. |
+| Yellow dot | Detached. tmux is still running in the background. Click to reconnect. |
+| Green dot | Attached to a terminal. |
+| Blue dot | The agent reports active work. |
+| Bell | Waiting for your input. Green means attached and yellow means detached. |
+| Filled gray circle | Work status is unknown. Hover to check attachment. |
+
+Sleeping tabs stay asleep during both restore commands. PTT records sleep from version 1.6.4 onward. Earlier closed tabs keep their empty circle. Status refreshes every eight seconds by default.
 
 One status engine supports Claude and Codex natively, Gemini CLI through its dynamic title plus registration, while Grok currently stays unknown because its native cancellation signals failed verification. Any other terminal application—including a client using local models—can report the same states through the shared bridge. Unsupported apps remain unknown; CPU usage and screen changes are never treated as proof of work. See [agent status setup and integration](docs/agent-status.md).
 

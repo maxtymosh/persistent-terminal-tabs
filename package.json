@@ -2,7 +2,7 @@
   "name": "persistent-terminal-tabs",
   "displayName": "Persistent Terminal Tabs",
   "description": "Keep Claude and Codex terminal chats organized in saved groups. Reconnect to live sessions after reopening VS Code with tmux.",
-  "version": "1.6.3",
+  "version": "1.6.4",
   "publisher": "maxtymosh",
   "author": "Max Tymoshyn",
   "license": "MIT",
@@ -198,12 +198,12 @@
       {
         "command": "terminalTabs.suspendClosed",
         "title": "Persistent Terminal Tabs: Suspend Closed Tabs (Free RAM)",
-        "icon": "$(moon)"
+        "icon": {"light": "media/sleep.svg", "dark": "media/sleep.svg"}
       },
       {
         "command": "terminalTabs.suspendTab",
         "title": "Suspend Chat (free its RAM)",
-        "icon": "$(watch)"
+        "icon": {"light": "media/sleep.svg", "dark": "media/sleep.svg"}
       },
       {
         "command": "terminalTabs.showState",
@@ -439,7 +439,7 @@
         "terminalTabs.suspendOnClose": {
           "type": "boolean",
           "default": false,
-          "description": "Default OFF: closing a tab only DETACHES it — its tmux session keeps running in the background (🟡), so closing/reloading never stops work and reopening reattaches instantly. Turn ON to instead KILL the session on close (🟡→⚪): a closed chat then costs ZERO RAM and cold-resumes from its transcript on click. Either way the TAB is kept. To free RAM deliberately use the ⏳ Suspend button on a chat (one) or 🌙 Suspend Closed Tabs (all). Only consulted when closeToDrop is OFF."
+          "description": "By default, closing detaches the tab and keeps tmux running. Enable to stop tmux on close and mark the tab with a moon. Click to wake from available history. Only applies when closeToDrop is off."
         },
         "terminalTabs.autoSuspendHours": {
           "type": "number",

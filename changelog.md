@@ -1,3 +1,7 @@
+## 1.6.4 — 24 Dec, 2026
+
+- A gray crescent marks sleeping chats. Click to wake one without sending a prompt. A purple warning triangle marks interrupted chats. Closed or unused tabs keep the empty circle.
+
 ## 1.6.3 — 22 Dec, 2026
 
 - Reopen older Codex conversations after Codex compresses their history. Keep the saved profile when a shared history index reports the same conversation under a different home.

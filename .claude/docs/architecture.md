@@ -1,6 +1,10 @@
 # Persistent Terminal Tabs — architecture decisions
 
-> Updated 22 Dec, 2026
+> Updated 24 Dec, 2026
+
+## Sleeping and interrupted tabs — TASK-035
+
+One workspace write updates openIds and the optional sleeping marker before suspension. A live terminal or tmux session takes precedence in the tree. Reopening clears sleep when a terminal is tracked. Only remembered open tabs qualify for recovery. Old closed rows have no positive evidence of sleep and retain the empty circle. Suspension eligibility, startup settings and the explicit continuation command stay unchanged.
 
 ## Explicit continuation after crash recovery — TASK-033
 
