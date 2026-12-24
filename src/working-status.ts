@@ -98,3 +98,26 @@ export function foregroundAgentDetails(
   }
   return undefined;
 }
+
+/** Claude keeps a git reader running for itself, wrapped in a plain `sh`. Its commands run in zsh or bash. */
+const CLAUDE_OWN = new Set(['sh', 'git']);
+
+/**
+ * Is a command still running that the agent started? Agents keep their helpers, such as MCP servers, on the pane's own
+ * terminal and run commands on another one or on none.
+ */
+export function runsCommands(
+  agent: ForegroundAgent, processes: Map<string, PaneProcess>, children: Map<string, string[]>,
+): boolean {
+  const stack = [...(children.get(agent.process.pid) ?? [])];
+  const seen = new Set<string>();
+  while (stack.length) {
+    const process = processes.get(stack.pop()!);
+    if (!process || seen.has(process.pid)) continue;
+    seen.add(process.pid);
+    const own = agent.name === 'claude' && CLAUDE_OWN.has(process.command.split(/[\\/]/).pop() ?? '');
+    if (process.tty !== agent.process.tty && !process.state.startsWith('Z') && !own) return true;
+    stack.push(...(children.get(process.pid) ?? []));
+  }
+  return false;
+}

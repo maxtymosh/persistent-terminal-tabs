@@ -2,7 +2,7 @@
   "name": "persistent-terminal-tabs",
   "displayName": "Persistent Terminal Tabs",
   "description": "Keep Claude and Codex terminal chats organized in saved groups. Reconnect to live sessions after reopening VS Code with tmux.",
-  "version": "1.6.4",
+  "version": "1.7.0",
   "publisher": "maxtymosh",
   "author": "Max Tymoshyn",
   "license": "MIT",
@@ -206,6 +206,14 @@
         "icon": {"light": "media/sleep.svg", "dark": "media/sleep.svg"}
       },
       {
+        "command": "terminalTabs.sleepIdle",
+        "title": "Persistent Terminal Tabs: Put Idle Chats to Sleep Now"
+      },
+      {
+        "command": "terminalTabs.toggleKeepAwake",
+        "title": "Keep Awake On/Off"
+      },
+      {
         "command": "terminalTabs.showState",
         "title": "Persistent Terminal Tabs: Show State (debug)"
       },
@@ -293,6 +301,11 @@
           "group": "1_ops@3"
         },
         {
+          "command": "terminalTabs.sleepIdle",
+          "when": "view == terminalTabs.tree",
+          "group": "1_ops@3.5"
+        },
+        {
           "command": "terminalTabs.cleanOrphans",
           "when": "view == terminalTabs.tree",
           "group": "1_ops@4"
@@ -328,6 +341,11 @@
           "command": "terminalTabs.suspendTab",
           "when": "view == terminalTabs.tree && viewItem == tab",
           "group": "1_modify@0"
+        },
+        {
+          "command": "terminalTabs.toggleKeepAwake",
+          "when": "view == terminalTabs.tree && viewItem == tab",
+          "group": "1_modify@0.2"
         },
         {
           "command": "terminalTabs.regenerateChat",
@@ -445,6 +463,18 @@
           "type": "number",
           "default": 12,
           "description": "Auto-suspend a CLOSED tab's tmux session after it's been idle (no terminal output) for this many hours — frees its RAM while KEEPING the tab (it re-resumes from its transcript on click). Sessions doing background work keep their activity fresh and are never touched; only genuinely-parked sessions are reaped. Runs at startup and every 30 min. Set 0 to disable. The manual 'Suspend Closed Tabs (Free RAM)' button (🌙) ignores this and suspends every closed session now."
+        },
+        "terminalTabs.autoSleepMinutes": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0,
+          "description": "Put Claude and Codex chats to sleep after this many idle minutes to free memory. 0 turns it off. Click a sleeping chat to wake it where it stopped. A chat stays awake while it works, waits for you, holds unsent text, runs a background command or has a reminder set, and while it is selected. Choose Keep Awake in a chat's menu to exclude it."
+        },
+        "terminalTabs.recoveryCommand": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Shell command PTT runs once after startup when open tabs have lost their sessions, for example after a restart. Use it to bring chats back your own way. When it ends, PTT reconnects the chats that are running again. Print the ID of each tab that should stay closed, one per line, to show it as sleeping. Empty turns this off."
         },
         "terminalTabs.closeDebounceMs": {
           "type": "number",

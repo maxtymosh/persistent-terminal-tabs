@@ -2,6 +2,19 @@
 
 > Updated 24 Dec, 2026
 
+## Automatic sleep and recovery — TASK-036
+
+`auto-sleep.ts` holds the rules, `sleepIdle` in the extension applies them once a minute. A chat may sleep only on positive evidence. Claude reports the moment it became idle. Codex has no such time, so the clock starts at the first idle snapshot. A keypress, another process or any other state restarts it. The other conditions are an exact saved conversation, an empty input box, no command the agent started and no pending Claude timer. Everything is read again before anything stops. Unreadable evidence keeps the chat awake.
+
+- **Input box.** Claude and Codex draw suggestions dim and typed text normally, so the screen is captured with its colours.
+- **Commands.** Agents keep helpers such as MCP servers on the pane's own terminal and run commands on another one or none. This held for all 32 live chats on 24 Dec, 2026. Claude's own git reader is the one exception and is named in the code.
+- **Helper agents.** They write logs beside the conversation, so a recent write there counts as work.
+- **Timers.** Claude keeps CronCreate and ScheduleWakeup jobs in its process. Their IDs and next run times are read back from the conversation.
+
+`recoveryCommand` keeps policy outside PTT: which chats return, in what order, on which account. PTT starts the command because sessions started from VS Code keep VS Code's macOS file permissions, and removes VS Code's internal variables because tmux passes them to every chat. The printed IDs are the only result PTT trusts. An exit code cannot say which of the missing chats were left closed on purpose. The setting has machine scope, so a project cannot run a command through it.
+
+`transcriptCwd` prefers the folder that matches Claude's project directory name. `claude --resume` looks only there, and a chat that moves into another repository records that folder too.
+
 ## Sleeping and interrupted tabs — TASK-035
 
 One workspace write updates openIds and the optional sleeping marker before suspension. A live terminal or tmux session takes precedence in the tree. Reopening clears sleep when a terminal is tracked. Only remembered open tabs qualify for recovery. Old closed rows have no positive evidence of sleep and retain the empty circle. Suspension eligibility, startup settings and the explicit continuation command stay unchanged.

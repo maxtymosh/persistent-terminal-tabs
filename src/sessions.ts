@@ -134,7 +134,14 @@ function tailCwd(file: string): string | undefined {
 
 /** cwd from anywhere in the transcript: streamed head scan first, tail as the backstop. Bounded IO. */
 function fileCwd(file: string): string | undefined {
-  return scanRows(file, rowCwd) ?? tailCwd(file);
+  // `claude --resume` finds a chat only from the folder it was started in, and the project directory is named after
+  // that folder. A chat that later moved into another repository must not reopen there.
+  const project = path.basename(path.dirname(file));
+  const started = (row: Record<string, unknown>): string | undefined => {
+    const cwd = rowCwd(row);
+    return cwd?.replace(/[^a-zA-Z0-9]/g, '-') === project ? cwd : undefined;
+  };
+  return scanRows(file, started) ?? scanRows(file, rowCwd) ?? tailCwd(file);
 }
 
 /** Title candidate from one row: the first genuine human message (mirrors Claude's own resume titles). */
@@ -252,13 +259,15 @@ export function findSession(id: string): DiscoveredSession | undefined {
  * NOT a fixed head window, which misses fat-headed transcripts and silently un-heals the tab.
  */
 export function transcriptCwd(id: string): string | undefined {
+  const file = transcriptFile(id);
+  return file && fileCwd(file);
+}
+
+/** The saved history of one Claude conversation. */
+export function transcriptFile(id: string): string | undefined {
   let dirs: string[];
   try { dirs = fs.readdirSync(PROJECTS_DIR); } catch { return undefined; }
-  for (const proj of dirs) {
-    const f = path.join(PROJECTS_DIR, proj, `${id}.jsonl`);
-    try { if (fs.existsSync(f)) return fileCwd(f); } catch { /* keep scanning */ }
-  }
-  return undefined;
+  return dirs.map(dir => path.join(PROJECTS_DIR, dir, `${id}.jsonl`)).find(file => fs.existsSync(file));
 }
 
 /**

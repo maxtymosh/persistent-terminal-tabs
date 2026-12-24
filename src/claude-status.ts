@@ -8,6 +8,8 @@ export type ClaudeStatus = 'busy' | 'idle' | 'waiting';
 /** What Claude's native PID record proves about the exact foreground process in one PTT pane. */
 export interface ClaudeNative {
   status?: ClaudeStatus;
+  /** When Claude last changed to this status (ms), from the same verified record. */
+  statusSince?: number;
   /** The conversation this process writes. Equals the PTT id only when the tab's `claude` wrapper pinned it;
    *  account launchers such as `claude-<name>` and `command claude` start an unpinned conversation. */
   sessionId?: string;
@@ -31,7 +33,8 @@ export function claudeNative(
     const record = JSON.parse(fs.readFileSync(file, 'utf8'));
     const status = validateClaudeStatus(record, owner, tmuxName);
     const sessionId = validateClaudeSessionId(record, owner, tmuxName);
-    return status || sessionId ? { status, sessionId } : undefined;
+    const since = Number(record.statusUpdatedAt);
+    return status || sessionId ? { status, sessionId, ...(status && since > 0 && since <= Date.now() ? { statusSince: since } : {}) } : undefined;
   } catch { return undefined; } // absent/partial/unsupported registry: never retain cached blue or a guessed id
 }
 

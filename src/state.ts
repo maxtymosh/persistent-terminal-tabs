@@ -45,6 +45,8 @@ export interface SessionMeta {
   activeAgent?: AgentKind;
   /** true once the user manually renamed the chat — auto-naming/recap then never overwrites the title. */
   titleLocked?: boolean;
+  /** The user chose Keep Awake: automatic sleep never touches this chat. */
+  keepAwake?: true;
   /** Explicitly suspended by PTT. Old closed rows carry no sleep evidence. */
   sleeping?: true;
 }

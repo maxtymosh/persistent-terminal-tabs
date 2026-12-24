@@ -65,6 +65,16 @@ PTT remembers open tabs separately for each workspace. Closing a terminal yourse
 
 With automatic startup enabled and at most eight saved chats by default, PTT can reopen the previous set automatically when it can verify terminal clients. Older workspaces without a recorded set keep their original startup behavior. Larger workspaces wait for you to choose what to open.
 
+### Recover automatically after a restart
+
+Set `terminalTabs.recoveryCommand` to your own shell command, and PTT runs it once after startup when tabs that were open have lost their sessions. Use it to bring chats back your own way, for example unfinished work first. When it ends, PTT reconnects the chats that are running again. To show a tab as sleeping, print its full ID on a line of its own. Tab IDs are in the workspace files under `~/.terminal-tabs/workspaces/`. Other missing tabs keep the purple triangle. The command continues if you close the window. A project cannot set it: VS Code reads this setting only from your user settings.
+
+## Let idle chats sleep
+
+Every running agent uses memory, even with nothing to do. Set `terminalTabs.autoSleepMinutes` to `60`, for example, and PTT puts a Claude or Codex chat to sleep after an idle hour. The tab stays, with a gray crescent. Click it to continue the same conversation.
+
+A chat stays awake while it works, waits for your answer, holds text you have not sent, runs a command in the background or has a reminder set. The selected chat stays awake too, and so does its split group while you use the window. When PTT cannot tell, it leaves the chat awake. Choose **Keep Awake On/Off** in a chat's menu to exclude it. **Put Idle Chats to Sleep Now** in the Sessions menu skips the wait. Automatic sleep is off until you set the minutes.
+
 ## What survives closing VS Code?
 
 | What happens | What PTT restores |
@@ -86,7 +96,9 @@ By default, a closed tmux chat stays running. PTT may suspend a closed, idle, re
 | `terminalTabs.openOnStartup` / `autoOpenLimit` | Control automatic reopening |
 | `terminalTabs.closeToDrop` | Default `false`: closing keeps a tab; Drop removes it |
 | `terminalTabs.suspendOnClose` | Default `false`: closing detaches instead of ending the tmux session |
-| `terminalTabs.autoSuspendHours` | Idle suspension threshold; `0` disables it |
+| `terminalTabs.autoSuspendHours` | Idle suspension threshold for closed chats; `0` disables it |
+| `terminalTabs.autoSleepMinutes` | Default `0`, off: put open or closed chats to sleep after this many idle minutes |
+| `terminalTabs.recoveryCommand` | Your own command to bring chats back after a restart |
 | `terminalTabs.projectSearchRoots` | Additional folders for the project picker |
 | `terminalTabs.autoRecapOnOpen` | Refresh AI recaps when conversations grow |
 
