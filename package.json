@@ -474,7 +474,13 @@
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "Shell command PTT runs once after startup when open tabs have lost their sessions, for example after a restart. Use it to bring chats back your own way. When it ends, PTT reconnects the chats that are running again. Print the ID of each tab that should stay closed, alone on its line, to show it as sleeping. Empty turns this off."
+          "description": "Shell command PTT runs once after startup when open tabs have lost their sessions, for example after a restart. Use it to bring chats back your own way. PTT connects each chat as soon as it is running again, also after the command has ended. Print the ID of each tab that should stay closed, alone on its line, to show it as sleeping. Empty turns this off."
+        },
+        "terminalTabs.continueAtOnce": {
+          "type": "integer",
+          "default": 6,
+          "minimum": 0,
+          "description": "How many chats may work at the same time while Restore and Continue Previous Chats brings back the stopped ones. The others wait and follow by themselves. Lower it on a computer with little memory. 0 starts all of them, five seconds apart."
         },
         "terminalTabs.closeDebounceMs": {
           "type": "number",

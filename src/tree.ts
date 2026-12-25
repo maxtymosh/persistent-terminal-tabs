@@ -76,6 +76,8 @@ export class TabsTree
     private readonly isWorking: (id: string) => boolean = () => false,
     private readonly agentStatus?: (id: string) => AgentStatus,
     private readonly recoverable: (id: string) => boolean = () => false,
+    // stopped, and waiting for its turn to be asked to continue
+    private readonly queued: (id: string) => boolean = () => false,
   ) {}
 
   private activeGroup: string | undefined;
@@ -147,6 +149,7 @@ export class TabsTree
     const state = working ? '🔵 Working — agent reports active work'
       : open ? '🟢 Open — terminal attached'
       : detached ? '🟡 Detached — running in background; click to reattach'
+      : recover && this.queued(node.id) ? 'Interrupted — waits for its turn to continue. Click to open it now without a message.'
       : recover ? 'Interrupted — tmux stopped while this tab was open. Click to reopen or use Restore Previous Tabs.'
       : sleeping ? 'Sleeping — session suspended. Click to wake from saved history.'
       : 'Closed — click to open';
