@@ -21,6 +21,7 @@ Evidence and the frozen downloads live in the common Git directory under norml/q
 - PASS, upgrade. A disposable VS Code 1.145.2 on macOS arm64 installed public 1.6.3 and then this package with the VS Code command line. Saved tabs, groups and their order survived the upgrade and the way back to 1.6.3.
 - PASS, sleep and recovery on that upgraded copy, with a private home and tmux server and stand-ins for the agents. Of six chats only the idle one slept, the keyboard stayed in the selected one, and a click resumed the same conversation. After the tmux server had ended, the recovery command ran once, two chats reconnected, the one it named showed as sleeping and three kept the purple triangle.
 - PASS, a real restart. The desktop restarted at 23:46 on 24 Dec, 2026 with 1.7.0 installed. PTT found 53 open tabs without sessions and started the user's recovery command once. After the command had ended, PTT showed the 29 chats it named as sleeping and none stayed interrupted. The other 24 connected to VS Code two to three minutes later, while other windows covered it.
+- PASS, a real idle hour, seen after the release. At 02:18 on 25 Dec, 2026, an hour after their views had connected, 16 chats fell asleep by themselves on the desktop. Five more followed by 03:27, each after its own hour. All 21 had finished their last turn and none had a reminder to come. A chat with a reminder stayed awake, and so did the chats at work or waiting for an answer.
 - Bundle SHA-256 is cd0b4e8b18fa65f7bac96118d2ba7d715f49de796a252bcba523052ef9593bcf. Checked the nested VSIX, prompt, readme, notes, changelog, status guide and their checksums. The outer manifest covers the VSIX, bundle and standalone prompt.
 
 ## Limits
@@ -29,7 +30,7 @@ Evidence and the frozen downloads live in the common Git directory under norml/q
 - PTT updates the tabs only when the recovery command ends, as the README says. After the second restart the script waited for the busy computer, and every mark waited with it.
 - While the computer swapped, about half of the status readings timed out. PTT leaves chats awake when it cannot read their state.
 - The idle hour also starts again when a view of the chat opens, because tmux counts the terminal's first answer as use. After the second restart that moved the hour of chats idle since 00:25 to 01:17. Scrolling, clicking into the terminal and typing count as use as well. Resizing does not.
-- Sleep after a real idle hour has not been observed yet. Linux, Windows with WSL, live model turns and sign-ins were not tested for this release.
+- Linux, Windows with WSL, live model turns and sign-ins were not tested for this release.
 
 Release verdict is Ship after exact revision Quality, guarded integration and release admission. Use the frozen assets and verify all four anonymous downloads, both checksum layers and the tag target.
 
