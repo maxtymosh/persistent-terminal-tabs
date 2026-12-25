@@ -28,6 +28,13 @@ Evidence and the frozen downloads live in the common Git directory under norml/q
 - The desktop restarted again at 00:15, 17 minutes after the first recovery had ended, with its memory full. The user's script had asked 17 chats to continue at once. PTT does not limit what a recovery command starts. That script now lets a few chats work at a time.
 - PTT updates the tabs only when the recovery command ends, as the README says. After the second restart the script waited for the busy computer, and every mark waited with it.
 - While the computer swapped, about half of the status readings timed out. PTT leaves chats awake when it cannot read their state.
+- The idle hour also starts again when a view of the chat opens, because tmux counts the terminal's first answer as use. After the second restart that moved the hour of chats idle since 00:25 to 01:17. Scrolling, clicking into the terminal and typing count as use as well. Resizing does not.
 - Sleep after a real idle hour has not been observed yet. Linux, Windows with WSL, live model turns and sign-ins were not tested for this release.
 
 Release verdict is Ship after exact revision Quality, guarded integration and release admission. Use the frozen assets and verify all four anonymous downloads, both checksum layers and the tag target.
+
+## Actual public delivery
+
+Published [v1.7.0](https://github.com/maxtymosh/persistent-terminal-tabs/releases/tag/v1.7.0) at 2026-12-25T06:16:58Z on 38647e4e389e327e09cd05b5898346e06c513ae2. Its tree equals reviewed PR #23 head 7bedd6b. Quality passed for the PR (51737888394) and main (51738008204). A fresh build from the merged revision equals the frozen package in all 31 entries. Published the original frozen bytes. The four uploads were compared with GitHub's digests in a draft before the release became public.
+
+The public tag resolves to the reviewed merge, and the latest link resolves to v1.7.0. Downloaded all four files anonymously and matched each against the frozen asset and GitHub's digest. All three outer and six inner checksums passed. The nested VSIX equals the direct download. This record changes only documentation. No Marketplace publication and no further desktop installation.

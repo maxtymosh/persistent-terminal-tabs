@@ -2,6 +2,12 @@
 
 Owner: Max Tymoshyn. Explicit user choice: transfer the existing repository to maxtymosh, without creating another public repository.
 
+## 1.7.0 — published 25 Dec, 2026
+
+Max asked on 24 Dec to release the new version publicly. [Free GitHub release 1.7.0](https://github.com/maxtymosh/persistent-terminal-tabs/releases/tag/v1.7.0) is the first public version with automatic sleep for idle chats, separate marks for sleeping, interrupted and closed chats, and a command that brings chats back after a restart (PRs #21 and #22). PR #23 integrated the [inventory and verification](../../docs/development/public-170-verification.md). Published at 2026-12-25T06:16:58Z on 38647e4e389e327e09cd05b5898346e06c513ae2. Verified all four assets anonymously, including the nested installer and both checksum layers.
+
+The public VSIX has SHA-256 9b1e373eb7604c0e50ae935629d2695916553e50064b219a860b79b37b02cc65. Its program files equal the ones installed on Max's desktop, which came through a real restart with them. Only the packaged README and changelog differ. The Marketplace still requires publisher access.
+
 ## 1.6.3 — published 22 Dec, 2026
 
 Max authorized [free GitHub release 1.6.3](https://github.com/maxtymosh/persistent-terminal-tabs/releases/tag/v1.6.3). PRs #15 through #18 restore previously open tabs, preserve keyboard focus, offer explicit continuation and handle compressed Codex history. PR #19 integrated the [inventory and verification](../../docs/development/public-163-verification.md). Published at 2026-12-23T03:43:50Z on d1b590440855555d9f7ced38f43f4ca0f20161b8. Verified all four assets anonymously, including the nested installer and both checksum layers.
