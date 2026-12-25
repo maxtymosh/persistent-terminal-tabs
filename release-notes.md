@@ -1,36 +1,36 @@
-# Persistent Terminal Tabs 1.7.0
+# Persistent Terminal Tabs 1.8.0
 
-Claude Code and Codex chats can now fall asleep when you are not using them. Every open chat uses memory, and a few dozen of them can slow a computer down.
+After a restart, unfinished Claude Code and Codex chats continue a few at a time, and finished ones sleep until you need them. Every working agent takes memory, so a large set of chats comes back step by step.
 
-## Let idle chats sleep
+## Continue unfinished chats step by step
 
-Set `terminalTabs.autoSleepMinutes`, for example to `60`. After an idle hour, PTT ends the chat's process and keeps its tab, marked with a gray moon. Click the tab to continue the same conversation. The setting is off until you choose a time.
+**Restore and Continue Previous Chats** in the Sessions toolbar asks the chats that stopped before their work was done to continue. At most six work at the same time. The others keep the purple warning triangle and follow by themselves as these finish.
 
-A chat stays awake while it or one of its helper agents works, waits for your answer, holds text you have not sent, runs a command in the background or has a reminder set. A turn that stopped at a usage limit counts as unfinished work. When PTT cannot tell, it leaves the chat awake.
+- Chats that had finished sleep, marked with a gray moon. Click one to wake it.
+- When chats work for long, one more starts every 20 minutes.
+- Click a waiting chat to open it right away, without a message.
+- Choose another number in `terminalTabs.continueAtOnce`. `0` starts all of them, five seconds apart.
 
-- **Put Idle Chats to Sleep Now** in the Sessions menu skips the wait.
-- **Keep Awake On/Off** in a chat's right-click menu excludes that chat.
+Keep the window open until every chat had its turn. If you close or reload it earlier, choose the action again.
 
-## See what happened to a chat
+## Follow your recovery command
 
-- **Gray moon:** asleep. Click to wake it.
-- **Purple warning triangle:** the chat was open when its session stopped, for example during a restart.
-- **Empty circle:** closed or not used yet.
+If you set your own command in `terminalTabs.recoveryCommand`:
 
-## Start your own recovery script
-
-If you have a script that brings your chats back after a restart, PTT can run it for you. Set it in `terminalTabs.recoveryCommand`. Without one, **Restore Previous Tabs** and **Restore and Continue Previous Chats** in the Sessions toolbar work as they did.
+- A chat connects to its tab as soon as it is running again, also after the command has ended.
+- Tabs the command lists as sleeping show the gray moon right away.
 
 ## Fixes
 
-- `terminalTabs.autoSuspendHours` leaves closed chats running while they work or wait for you.
-- A Claude chat that moved to another folder while working reopens in the folder it started in, where Claude can find its history.
+- Idle chats fall asleep on time when the computer is busy.
+- A chat with a repeating Claude Code reminder stays awake for as long as the reminder lasts, up to 30 days.
+- `terminalTabs.autoSuspendHours` leaves a closed chat running when PTT cannot read whether it is working.
 
 ## Good to know
 
-- Automatic sleep needs tmux and has been tested on macOS. Elsewhere, a chat stays awake if PTT cannot read its state.
-- Waking a chat resumes its saved history. Programs that ran inside the chat do not come back.
+- These features need tmux and have been tested on macOS.
+- In a split group, a chat that comes back later opens in its own terminal tab. **Combine Group into Split View** puts all chats of the group side by side and also wakes the sleeping ones.
 
 ## Install the free extension
 
-Download `persistent-terminal-tabs-1.7.0.vsix`, run **Extensions: Install from VSIX** in desktop VS Code and select the file. To activate an update, run **Developer: Restart Extension Host** when convenient. Updates are installed by hand. The ZIP includes the same extension, an installation prompt and SHA-256 checksums.
+Download `persistent-terminal-tabs-1.8.0.vsix`, run **Extensions: Install from VSIX** in desktop VS Code and select the file. To activate an update, run **Developer: Restart Extension Host** when convenient. Updates are installed by hand. The ZIP includes the same extension, an installation prompt and SHA-256 checksums.

@@ -19,7 +19,7 @@ Built, reviewed and verified as 1.7.0. [Evidence](../../../docs/development/auto
 - **Public since 25 Dec, 2026** as [1.7.0](https://github.com/maxtymosh/persistent-terminal-tabs/releases/tag/v1.7.0), with a card in Tools.
 - **First idle hour, 25 Dec, 2026 at 02:18: accepted.** 16 chats fell asleep by themselves and five more by 03:27. All had finished, none had a reminder to come, and the chat with one stayed awake. After the second restart the hour could begin only at 01:17, when the views reconnected.
 
-Ideas from that night, none of them started:
+Ideas from that night, taken up in [TASK-037](task-037-gentle-return.md):
 
 - Mark sleeping tabs while the recovery command still runs, instead of when it ends.
 - Connect a chat to VS Code when it comes back after the command has ended. Until then it is blue or yellow and needs a click.

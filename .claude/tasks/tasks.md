@@ -4,7 +4,11 @@
 
 ## Current repair
 
-- [x] [P1] [TASK-036] [Automatic sleep and recovery](items/task-036-automatic-sleep-and-recovery.md). Public as 1.7.0. The first restart and the first idle hour in real use both worked. The task lists three ideas from that night, not started.
+- [ ] [P1] [TASK-037] [Bring many chats back gently](items/task-037-gentle-return.md). A few chats continue at a time, late ones connect by themselves, busy computers still let idle chats sleep. Version 1.8.0.
+
+- [ ] [P3] [TASK-038] Split groups in VS Code 1.145: a chat opened later gets its own terminal tab instead of joining the split, because VS Code ignores a parent terminal that is already open. Combine Group into Split View puts it right, but also wakes the group's sleeping chats. Evidence in [the 1.8.0 verification](../../docs/development/public-180-verification.md).
+
+- [x] [P1] [TASK-036] [Automatic sleep and recovery](items/task-036-automatic-sleep-and-recovery.md). Public as 1.7.0. The first restart and the first idle hour in real use both worked.
 
 - [ ] [P1] [TASK-034] [Restore compressed Codex history](items/task-034-compressed-codex.md). Local desktop recovery and verification.
 
