@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "task": "task-036",
+  "scope": "Automatic sleep and recovery, local installation",
+  "reviewer": "Independent review agent, and Claude as owning session for Max Tymoshyn",
+  "verdict": "Ship",
+  "baseRevision": "435f6c0c308aa01838e01b65245d33bcfc250af1",
+  "sourceSha256": "d715cb69a84400c9f676afb5560c34a35a945cc8adb4a11f692a91069ac1f3d7",
+  "checks": {
+    "review": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/auto-sleep-verification.md",
+        "sha256": "86d1722007cde8d12df72e1f35ab89ad5a1197d0bda8249550c7239950add999"
+      }
+    },
+    "tests": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/auto-sleep-verification.md",
+        "sha256": "86d1722007cde8d12df72e1f35ab89ad5a1197d0bda8249550c7239950add999"
+      }
+    },
+    "behavior": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/auto-sleep-verification.md",
+        "sha256": "86d1722007cde8d12df72e1f35ab89ad5a1197d0bda8249550c7239950add999"
+      }
+    },
+    "dependencyAudit": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/auto-sleep-verification.md",
+        "sha256": "86d1722007cde8d12df72e1f35ab89ad5a1197d0bda8249550c7239950add999"
+      }
+    },
+    "maps": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/auto-sleep-verification.md",
+        "sha256": "86d1722007cde8d12df72e1f35ab89ad5a1197d0bda8249550c7239950add999"
+      }
+    },
+    "ownership": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/auto-sleep-verification.md",
+        "sha256": "86d1722007cde8d12df72e1f35ab89ad5a1197d0bda8249550c7239950add999"
+      }
+    },
+    "acceptance": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/auto-sleep-verification.md",
+        "sha256": "86d1722007cde8d12df72e1f35ab89ad5a1197d0bda8249550c7239950add999"
+      }
+    }
+  },
+  "releaseVerdict": "Ship",
+  "nativeQA": {
+    "status": "pass",
+    "evidence": {
+      "path": "docs/development/auto-sleep-verification.md",
+      "sha256": "86d1722007cde8d12df72e1f35ab89ad5a1197d0bda8249550c7239950add999"
+    }
+  },
+  "releaseEvidence": {
+    "path": "docs/development/auto-sleep-verification.md",
+    "sha256": "86d1722007cde8d12df72e1f35ab89ad5a1197d0bda8249550c7239950add999"
+  }
+}
