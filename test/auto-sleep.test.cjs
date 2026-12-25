@@ -27,6 +27,17 @@ test('the idle clock restarts on work, a new process, a keypress and a disappear
   assert.equal(clock.minutes(chat(), 200 * MIN), -1);
 });
 
+test('a reading that failed neither restarts the idle clock nor counts as proof', () => {
+  const clock = new IdleClock();
+  const unread = chat({agentPid:undefined, status:{state:'unknown'}, unread:true});
+  clock.observe([chat()], 0);
+  for (let at = 1; at < 60; at++) clock.observe([at % 2 ? unread : chat()], at * MIN);
+  assert.equal(clock.minutes(chat(), 60 * MIN), 60, 'every second reading failed');
+  assert.equal(clock.minutes(unread, 60 * MIN), -1, 'the failed reading itself never lets a chat sleep');
+  clock.observe([chat({status:{state:'unknown'}})], 61 * MIN);
+  assert.equal(clock.minutes(chat(), 62 * MIN), -1, 'a reading that worked and found no idle agent does');
+});
+
 test('a turn that starts and ends between two polls still restarts the clock', () => {
   const clock = new IdleClock();
   clock.observe([chat({idleSince:0.5 * MIN})], 1 * MIN);
@@ -94,7 +105,7 @@ test('a chat with a reminder still to come is not finished', async t => {
   const created = Date.UTC(2026, 11, 24, 17, 29), fires = Date.UTC(2026, 11, 27, 6, 17);
   const row = extra => JSON.stringify({timestamp:new Date(created).toISOString(), ...extra});
   // The shapes Claude Code 2.1.358 writes for CronCreate, CronDelete and ScheduleWakeup.
-  const set = (id, nextFireAt, recurring = false) => row({type:'user', toolUseResult:{id, humanSchedule:'17 1 27 12 *', recurring, durable:false, nextFireAt}});
+  const set = (id, nextFireAt, recurring = false, maxAgeMs) => row({type:'user', toolUseResult:{id, humanSchedule:'17 1 27 12 *', recurring, durable:false, nextFireAt, maxAgeMs}});
   const use = (name, input) => row({type:'assistant', message:{content:[{type:'tool_use', name, input}]}});
   const late = 5 * MIN;
   let written = 1000;
@@ -107,7 +118,8 @@ test('a chat with a reminder still to come is not finished', async t => {
   assert.equal(await until(set('a1', fires)), fires + late);
   assert.equal(await until(set('a1', fires), use('CronDelete', {id:'a1'})), 0);
   assert.equal(await until(set('a1', created + 1000), use('CronDelete', {id:'a1'}), set('b2', fires)), fires + late, 'deleting one reminder does not cancel the next');
-  assert.equal(await until(set('a1', created + 60000, true)), created + 7 * 24 * 60 * MIN + late, 'a recurring job lasts a week');
+  assert.equal(await until(set('a1', created + 60000, true, 9 * 24 * 60 * MIN)), created + 9 * 24 * 60 * MIN + late, 'a recurring job lasts as long as Claude wrote down');
+  assert.equal(await until(set('a1', created + 60000, true)), created + 30 * 24 * 60 * MIN + late, 'and a month when it wrote nothing');
   assert.equal(await until(use('ScheduleWakeup', {delaySeconds:1800})), created + 35 * MIN);
   assert.equal(await until(use('ScheduleWakeup', {delaySeconds:1800}), use('ScheduleWakeup', {stop:true})), 0);
   await until(set('a1', fires));

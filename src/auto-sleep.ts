@@ -8,7 +8,10 @@ import type { TmuxSessionInfo } from './tmux';
  * as it was. Every doubt keeps it awake.
  */
 
-/** How long each chat has been verifiably idle. Any other state, a new process or a keypress starts the clock again. */
+/**
+ * How long each chat has been verifiably idle. Any other state, a new process or a keypress starts the clock again. A
+ * reading that failed says nothing about the chat, so it does not: on a busy computer every second one can fail.
+ */
 export class IdleClock {
   private readonly since = new Map<string, { pid: number; at: number }>();
 
@@ -16,6 +19,7 @@ export class IdleClock {
     const live = new Set(sessions.map(s => s.id));
     for (const id of [...this.since.keys()]) if (!live.has(id)) this.since.delete(id);
     for (const s of sessions) {
+      if (s.unread) continue;
       const known = this.since.get(s.id);
       if (s.status?.state !== 'idle' || !s.agentPid) this.since.delete(s.id);
       // Claude reports when it became idle, which also covers a short turn between two polls.
@@ -131,7 +135,7 @@ export function lastWrite(place: string, depth = 5): number {
 }
 
 const TIMERS = ['"nextFireAt"', '"CronDelete"', '"ScheduleWakeup"'];
-const WEEK = 7 * 24 * 60 * 60_000; // Claude drops recurring jobs after seven days
+const MONTH = 30 * 24 * 60 * 60_000; // how long a recurring job lasts when Claude did not record it. Older versions kept it for a week
 const LATE = 5 * 60_000; // a job can start a little after its time
 
 async function mentions(file: string, words: string[]): Promise<boolean> {
@@ -160,12 +164,12 @@ export async function timerUntil(file: string): Promise<number> {
       if (!TIMERS.some(word => line.includes(word))) continue;
       let row: {
         type?: string; timestamp?: string; message?: { content?: unknown };
-        toolUseResult?: { id?: string; nextFireAt?: number; recurring?: boolean };
+        toolUseResult?: { id?: string; nextFireAt?: number; recurring?: boolean; maxAgeMs?: number };
       };
       try { row = JSON.parse(line); } catch { continue; }
       const at = Date.parse(row.timestamp ?? '') || mtimeMs;
       const job = row.toolUseResult;
-      if (job?.id && job.nextFireAt) jobs.set(job.id, (job.recurring ? at + WEEK : job.nextFireAt) + LATE);
+      if (job?.id && job.nextFireAt) jobs.set(job.id, (job.recurring ? at + (job.maxAgeMs ?? MONTH) : job.nextFireAt) + LATE);
       if (row.type !== 'assistant' || !Array.isArray(row.message?.content)) continue;
       for (const block of row.message.content as { type?: string; name?: string; input?: Record<string, unknown> }[]) {
         if (block?.type !== 'tool_use') continue;

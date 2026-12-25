@@ -40,6 +40,21 @@ test('async snapshot yields while slow child probes run and preserves native wor
   const failed=await listSessionsAsync();assert.equal(failed[0].working,false);assert.equal(failed[0].status.state,'unknown');
 });
 
+test('a patient reading waits longer, takes the process list first and says when it could not be read', {skip:!tmuxAvailable()},async t=>{
+  const original=cp.execFile;t.after(()=>{cp.execFile=original;});const order=[];let failing=false;
+  cp.execFile=(file,args,opts,done)=>{
+    order.push(file==='ps'?'ps':'tmux');assert.equal(opts.timeout,45000);
+    queueMicrotask(()=>file==='ps'&&failing?done(Object.assign(Error('timeout'),{killed:true}),'','')
+      :done(null,file==='ps'?'4302 1 4302 4302 ttys010 S+ 2048 codex\n':'tt-slow0001|1|4302|codex|123|/dev/ttys010|/project|Work | host\n'));
+  };
+  const [read]=await listSessionsAsync(()=>{},true);
+  assert.deepEqual(order,['ps','tmux'],'the last keypress comes from the newer of the two');
+  assert.equal(read.agentCommand,'codex');assert.equal(read.unread,undefined);
+  failing=true;
+  const [unread]=await listSessionsAsync(()=>{},true);
+  assert.equal(unread.unread,true);assert.equal(unread.status.state,'unknown');
+});
+
 test('async socket fallback is bounded and no-server result skips ps', {skip:!tmuxAvailable()},async t=>{
   const original=cp.execFile;t.after(()=>{cp.execFile=original;});let count=0;
   cp.execFile=(file,args,opts,done)=>{
