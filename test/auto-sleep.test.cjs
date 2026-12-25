@@ -37,7 +37,7 @@ test('a turn that starts and ends between two polls still restarts the clock', (
 test('only typed text counts as unsent, for real Claude and Codex input lines', () => {
   const empty = [
     `${E}39m❯\u00a0`,
-    `${E}39m❯\u00a0${E}2mтак, роби аркуші до решти 16 уроків${E}0m`,
+    `${E}39m❯\u00a0${E}2myes, do the same for the rest${E}0m`,
     `${E}1m${E}39m›${E}0m ${E}2mAsk Codex to do anything${E}0m`,
     `${E}1m›${E}0m${E}38;2;204;204;204m${E}48;2;52;53;54m ${E}2mAsk Codex to do anything${E}0m${E}38;2;204;204;204m`,
   ];
