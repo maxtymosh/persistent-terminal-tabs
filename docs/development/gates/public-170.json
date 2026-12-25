@@ -1,59 +1,59 @@
 {
   "schema": 1,
   "task": "public-170",
-  "scope": "Delivery record of the free public GitHub release 1.7.0",
+  "scope": "Delivery record of the free public GitHub release 1.7.0, with the first real idle hour",
   "reviewer": "Claude owning-session review for Max Tymoshyn",
   "verdict": "Ship",
-  "baseRevision": "38647e4e389e327e09cd05b5898346e06c513ae2",
-  "sourceSha256": "d63ff77b783910cfa1f50766b7e8a2270be7a60ecfe2d4e3609904bb48226874",
+  "baseRevision": "9c0c96ec3198170fb9231ad44cebf04024e91eb6",
+  "sourceSha256": "0e27c5fd3073eed8f612a7481f3895c1f6c09352af337adb68201dc355d73184",
   "checks": {
     "review": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-170-verification.md",
-        "sha256": "22bffa3faebc25d12837139631625cd6304c1827d829eb7b220d512c0e26fe60"
+        "sha256": "01c0dd7269a7e10cebb977ae730f54b7e0f2fc429ed005321379cc82e2cbc047"
       }
     },
     "tests": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-170-verification.md",
-        "sha256": "22bffa3faebc25d12837139631625cd6304c1827d829eb7b220d512c0e26fe60"
+        "sha256": "01c0dd7269a7e10cebb977ae730f54b7e0f2fc429ed005321379cc82e2cbc047"
       }
     },
     "behavior": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-170-verification.md",
-        "sha256": "22bffa3faebc25d12837139631625cd6304c1827d829eb7b220d512c0e26fe60"
+        "sha256": "01c0dd7269a7e10cebb977ae730f54b7e0f2fc429ed005321379cc82e2cbc047"
       }
     },
     "dependencyAudit": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-170-verification.md",
-        "sha256": "22bffa3faebc25d12837139631625cd6304c1827d829eb7b220d512c0e26fe60"
+        "sha256": "01c0dd7269a7e10cebb977ae730f54b7e0f2fc429ed005321379cc82e2cbc047"
       }
     },
     "maps": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-170-verification.md",
-        "sha256": "22bffa3faebc25d12837139631625cd6304c1827d829eb7b220d512c0e26fe60"
+        "sha256": "01c0dd7269a7e10cebb977ae730f54b7e0f2fc429ed005321379cc82e2cbc047"
       }
     },
     "ownership": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-170-verification.md",
-        "sha256": "22bffa3faebc25d12837139631625cd6304c1827d829eb7b220d512c0e26fe60"
+        "sha256": "01c0dd7269a7e10cebb977ae730f54b7e0f2fc429ed005321379cc82e2cbc047"
       }
     },
     "acceptance": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-170-verification.md",
-        "sha256": "22bffa3faebc25d12837139631625cd6304c1827d829eb7b220d512c0e26fe60"
+        "sha256": "01c0dd7269a7e10cebb977ae730f54b7e0f2fc429ed005321379cc82e2cbc047"
       }
     }
   },
@@ -62,11 +62,11 @@
     "status": "pass",
     "evidence": {
       "path": "docs/development/public-170-verification.md",
-      "sha256": "22bffa3faebc25d12837139631625cd6304c1827d829eb7b220d512c0e26fe60"
+      "sha256": "01c0dd7269a7e10cebb977ae730f54b7e0f2fc429ed005321379cc82e2cbc047"
     }
   },
   "releaseEvidence": {
     "path": "docs/development/public-170-verification.md",
-    "sha256": "22bffa3faebc25d12837139631625cd6304c1827d829eb7b220d512c0e26fe60"
+    "sha256": "01c0dd7269a7e10cebb977ae730f54b7e0f2fc429ed005321379cc82e2cbc047"
   }
 }

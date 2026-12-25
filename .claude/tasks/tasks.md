@@ -4,7 +4,7 @@
 
 ## Current repair
 
-- [ ] [P1] [TASK-036] [Automatic sleep and recovery](items/task-036-automatic-sleep-and-recovery.md). The first restart worked. First idle hour in real use, then the ideas from that night.
+- [x] [P1] [TASK-036] [Automatic sleep and recovery](items/task-036-automatic-sleep-and-recovery.md). Public as 1.7.0. The first restart and the first idle hour in real use both worked. The task lists three ideas from that night, not started.
 
 - [ ] [P1] [TASK-034] [Restore compressed Codex history](items/task-034-compressed-codex.md). Local desktop recovery and verification.
 

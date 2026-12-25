@@ -17,7 +17,7 @@ Built, reviewed and verified as 1.7.0. [Evidence](../../../docs/development/auto
 - **First restart, 24 Dec, 2026 at 23:46: accepted.** 24 chats came back by themselves, 29 slept, none stayed interrupted. [Evidence](../../../docs/development/public-170-verification.md).
 - **Second restart, 25 Dec, 2026 at 00:15.** The recovery ran again. It followed a full memory: 17 chats had continued at once. Max's `ptt-auto` now lets six work at a time and ends within seconds.
 - **Public since 25 Dec, 2026** as [1.7.0](https://github.com/maxtymosh/persistent-terminal-tabs/releases/tag/v1.7.0), with a card in Tools.
-- **First idle hour:** still open. After the second restart it could begin only at 01:17, when the views reconnected.
+- **First idle hour, 25 Dec, 2026 at 02:18: accepted.** 16 chats fell asleep by themselves and five more by 03:27. All had finished, none had a reminder to come, and the chat with one stayed awake. After the second restart the hour could begin only at 01:17, when the views reconnected.
 
 Ideas from that night, none of them started:
 
