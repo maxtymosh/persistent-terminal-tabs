@@ -15,19 +15,19 @@ Free and open source, under the MIT license. Works with Claude Code, OpenAI Code
 - **Starts chats in the right folder.** Choose a project folder once for a group; new chats inherit it.
 - **Lets you close a tab without removing it.** Click it in the sidebar when you want to return. Use Drop when you want to remove it.
 - **Helps you find an old conversation.** Generate an optional AI title and recap, then search recaps across current and dropped chats.
-- **Lets you free memory deliberately.** Suspend ends a chat's running process while keeping its saved tab for later resume.
+- **Frees memory from idle chats.** Let chats fall asleep after the idle time you choose, or suspend one yourself. The tab stays, and a click continues the same conversation.
 
 ## Install
 
 1. [Download the latest release](https://github.com/maxtymosh/persistent-terminal-tabs/releases/latest).
-2. Download its `persistent-terminal-tabs-1.6.3.vsix` asset.
+2. Download its `persistent-terminal-tabs-1.7.0.vsix` asset.
 3. In VS Code, open the Command Palette → **Extensions: Install from VSIX** and select that file.
 4. Run **Developer: Reload Window** after saving your work.
 
 Or use the VS Code CLI:
 
 ```sh
-code --install-extension persistent-terminal-tabs-1.6.3.vsix
+code --install-extension persistent-terminal-tabs-1.7.0.vsix
 ```
 
 The release also includes a ZIP with the extension and an [AI installation prompt](install-prompt.md) that you can give to a coding assistant with access to your computer. No source build is required.
@@ -71,9 +71,11 @@ Set `terminalTabs.recoveryCommand` to your own shell command, and PTT runs it on
 
 ## Let idle chats sleep
 
-Every running agent uses memory, even with nothing to do. Set `terminalTabs.autoSleepMinutes` to `60`, for example, and PTT puts a Claude or Codex chat to sleep after an idle hour. The tab stays, with a gray crescent. Click it to continue the same conversation.
+Every running agent uses memory, even with nothing to do. Set `terminalTabs.autoSleepMinutes` to `60`, for example, and PTT puts a Claude or Codex chat to sleep after an idle hour. The tab stays, marked with a gray moon. Click it to continue the same conversation. Programs that ran inside the chat do not come back.
 
-A chat stays awake while it or one of its helper agents works, waits for your answer, holds text you have not sent, runs a command in the background or has a reminder set. A turn that stopped on an error, such as a usage limit, counts as unfinished work. The selected chat stays awake too, and so does its split group while you use the window. When PTT cannot tell, it leaves the chat awake. Choose **Keep Awake On/Off** in a chat's menu to exclude it. **Put Idle Chats to Sleep Now** in the Sessions menu skips the wait. Automatic sleep is off until you set the minutes.
+A chat stays awake while it or one of its helper agents works, waits for your answer, holds text you have not sent, runs a command in the background or has a reminder set. A turn that stopped on an error, such as a usage limit, counts as unfinished work. The selected chat stays awake too, and so does its split group while you use the window. When PTT cannot tell, it leaves the chat awake. Choose **Keep Awake On/Off** in a chat's menu to exclude it. **Put Idle Chats to Sleep Now** in the Sessions menu skips the wait.
+
+Automatic sleep is off until you set the minutes. It needs tmux and has been tested on macOS. Elsewhere, a chat stays awake if PTT cannot read its state.
 
 ## What survives closing VS Code?
 
@@ -104,7 +106,7 @@ By default, a closed tmux chat stays running. PTT may suspend a closed, idle, re
 
 | Icon | Session state |
 | --- | --- |
-| Gray crescent | Sleeping. PTT suspended the session. Click to wake it from available history without sending a prompt. |
+| Gray moon | Sleeping. PTT suspended the session. Click to wake it from available history without sending a prompt. |
 | Purple warning triangle | Interrupted. The tab was open and tmux is gone. Click to reopen or use the restore commands above. |
 | Empty circle | Closed or unused. PTT has no record of an interruption or suspension. |
 | Yellow dot | Detached. tmux is still running in the background. Click to reconnect. |
@@ -113,7 +115,7 @@ By default, a closed tmux chat stays running. PTT may suspend a closed, idle, re
 | Bell | Waiting for your input. Green means attached and yellow means detached. |
 | Filled gray circle | Work status is unknown. Hover to check attachment. |
 
-Sleeping tabs stay asleep during both restore commands. PTT records sleep from version 1.6.4 onward. Earlier closed tabs keep their empty circle. Status refreshes every eight seconds by default.
+Sleeping tabs stay asleep during both restore commands. Chats you suspended before version 1.7.0 keep the empty circle. Status refreshes every eight seconds by default.
 
 One status engine supports Claude and Codex natively, Gemini CLI through its dynamic title plus registration, while Grok currently stays unknown because its native cancellation signals failed verification. Any other terminal application—including a client using local models—can report the same states through the shared bridge. Unsupported apps remain unknown; CPU usage and screen changes are never treated as proof of work. See [agent status setup and integration](docs/agent-status.md).
 

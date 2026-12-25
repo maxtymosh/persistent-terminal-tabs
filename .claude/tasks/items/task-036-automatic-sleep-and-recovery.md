@@ -11,3 +11,15 @@ Accepted when a disposable VS Code shows both behaviours with a private tmux ser
 ## State on 24 Dec, 2026
 
 Built, reviewed and verified as 1.7.0. [Evidence](../../../docs/development/auto-sleep-verification.md). Two things can only be confirmed in real use: the first restart of the Mac and the first idle hour with Max's own chats. `~/.terminal-tabs/diag.log` records both: `recovery started`, `recovery ended` and `asleep after`.
+
+## Seen in real use
+
+- **First restart, 24 Dec, 2026 at 23:46: accepted.** 24 chats came back by themselves, 29 slept, none stayed interrupted. [Evidence](../../../docs/development/public-170-verification.md).
+- **Second restart, 25 Dec, 2026 at 00:15.** The recovery ran again. It followed a full memory: 17 chats had continued at once. Max's `ptt-auto` now lets six work at a time and ends within seconds.
+- **First idle hour:** still open.
+
+Ideas from that night, none of them started:
+
+- Mark sleeping tabs while the recovery command still runs, instead of when it ends.
+- Connect a chat to VS Code when it comes back after the command has ended. Until then it is blue or yellow and needs a click.
+- Give the reading before sleep more time. On a computer that swaps, half of the 8-second readings failed, and a chat that cannot be read stays awake.

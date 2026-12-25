@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "task": "public-170",
+  "scope": "Free public GitHub 1.7.0 release: automatic sleep, clearer marks, recovery command",
+  "reviewer": "Claude owning-session review for Max Tymoshyn",
+  "verdict": "Ship",
+  "baseRevision": "bd00dc3aa483581637b9685bd9a50b3b3ba4187f",
+  "sourceSha256": "da837c7ad26137ef448f51c56acd123f95c5054b374b33b32ae5ca135c61fc8f",
+  "checks": {
+    "review": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-170-verification.md",
+        "sha256": "96855613c99bc714c6598af7e2fe09b9ca814971c75798ddb1dd3da143ece625"
+      }
+    },
+    "tests": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-170-verification.md",
+        "sha256": "96855613c99bc714c6598af7e2fe09b9ca814971c75798ddb1dd3da143ece625"
+      }
+    },
+    "behavior": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-170-verification.md",
+        "sha256": "96855613c99bc714c6598af7e2fe09b9ca814971c75798ddb1dd3da143ece625"
+      }
+    },
+    "dependencyAudit": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-170-verification.md",
+        "sha256": "96855613c99bc714c6598af7e2fe09b9ca814971c75798ddb1dd3da143ece625"
+      }
+    },
+    "maps": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-170-verification.md",
+        "sha256": "96855613c99bc714c6598af7e2fe09b9ca814971c75798ddb1dd3da143ece625"
+      }
+    },
+    "ownership": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-170-verification.md",
+        "sha256": "96855613c99bc714c6598af7e2fe09b9ca814971c75798ddb1dd3da143ece625"
+      }
+    },
+    "acceptance": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-170-verification.md",
+        "sha256": "96855613c99bc714c6598af7e2fe09b9ca814971c75798ddb1dd3da143ece625"
+      }
+    }
+  },
+  "releaseVerdict": "Ship",
+  "nativeQA": {
+    "status": "pass",
+    "evidence": {
+      "path": "docs/development/public-170-verification.md",
+      "sha256": "96855613c99bc714c6598af7e2fe09b9ca814971c75798ddb1dd3da143ece625"
+    }
+  },
+  "releaseEvidence": {
+    "path": "docs/development/public-170-verification.md",
+    "sha256": "96855613c99bc714c6598af7e2fe09b9ca814971c75798ddb1dd3da143ece625"
+  }
+}
