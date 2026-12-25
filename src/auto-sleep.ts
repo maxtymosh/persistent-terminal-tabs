@@ -72,7 +72,7 @@ function* newestRows(file: string): Generator<Record<string, any>> {
   let lines: string[];
   try {
     const size = fs.fstatSync(fd).size;
-    const buffer = Buffer.alloc(Math.min(size, 2 * 1024 * 1024));
+    const buffer = Buffer.alloc(Math.min(size, 8 * 1024 * 1024));
     fs.readSync(fd, buffer, 0, buffer.length, size - buffer.length);
     lines = buffer.toString('utf8').split('\n');
   } finally { fs.closeSync(fd); }
@@ -82,20 +82,32 @@ function* newestRows(file: string): Generator<Record<string, any>> {
 }
 
 /**
- * Did the last turn of a Claude conversation end by itself or by the user's own interruption? One that stopped on an
- * error is unfinished. After a usage limit Claude even continues without being asked, but only while it is running.
+ * Did the last turn of a Claude conversation end, by itself or by the user's own interruption? One that stopped on an
+ * error is unfinished. So is one that ended after a usage-limit note, even normally: when the limit resets, Claude
+ * continues it without being asked, but only while it is running.
  */
 export function claudeTurnFinished(file: string): boolean {
+  let ended = false;
   for (const row of newestRows(file)) {
+    if (row.type === 'system' && /^Usage limit reached/.test(row.content ?? '')) return false;
     if (row.isSidechain || (row.type !== 'user' && row.type !== 'assistant')) continue;
-    if (row.type === 'assistant') return !row.isApiErrorMessage && ['end_turn', 'stop_sequence'].includes(row.message?.stop_reason);
+    if (row.type === 'assistant') {
+      if (ended) continue; // an earlier step of the same turn
+      ended = !row.isApiErrorMessage && ['end_turn', 'stop_sequence'].includes(row.message?.stop_reason);
+      if (!ended) return false;
+      continue;
+    }
     const content = row.message?.content;
-    const text: string = typeof content === 'string' ? content : Array.isArray(content) ? content.map(part => part?.text ?? '').join(' ') : '';
-    // Local slash commands, and the note Claude adds about tasks of an earlier process, are not turns.
-    if (/^\s*(?:<local-command|<command-name>|Caveat:)/.test(text) || /^\s*<task-notification>[\s\S]*before the previous session ended/.test(text)) continue;
-    return text.includes('[Request interrupted by user');
+    const text: string = (typeof content === 'string' ? content : Array.isArray(content) ? content.map(part => part?.text ?? '').join(' ') : '').trim();
+    if (!ended) {
+      // Local slash commands, and the note Claude adds about tasks of an earlier process, are not turns.
+      if (/^(?:<local-command|<command-name>|Caveat:)/.test(text) || /^<task-notification>[\s\S]*before the previous session ended/.test(text)) continue;
+      return text.includes('[Request interrupted by user');
+    }
+    if (text.startsWith('[Usage limit reached')) return false;
+    if (/^Your .{0,20}usage limit has reset/.test(text) || (!row.isMeta && /^[^<[]/.test(text))) return true; // the turn began here
   }
-  return false;
+  return ended;
 }
 
 /** The same for Codex, which records the start and the end of every turn. */
@@ -109,24 +121,18 @@ export function codexTurnFinished(file: string): boolean {
   return false;
 }
 
-/** When a Claude conversation was last written, including the logs of helper agents that outlive its own turn. */
-export function lastWrite(file: string): number {
-  let newest = fs.statSync(file).mtimeMs;
-  const walk = (dir: string, depth: number): void => {
-    let entries: fs.Dirent[];
-    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
-    for (const entry of entries) {
-      const item = path.join(dir, entry.name);
-      if (entry.isDirectory()) { if (depth < 4) walk(item, depth + 1); continue; }
-      try { newest = Math.max(newest, fs.statSync(item).mtimeMs); } catch { /* removed meanwhile */ }
-    }
-  };
-  walk(file.replace(/\.jsonl$/, ''), 0);
-  return newest;
+/** When a file, or anything inside a folder, was last written. 0 when there is nothing. */
+export function lastWrite(place: string, depth = 5): number {
+  try {
+    const stat = fs.statSync(place);
+    if (!stat.isDirectory()) return stat.mtimeMs;
+    return depth ? Math.max(0, ...fs.readdirSync(place).map(name => lastWrite(path.join(place, name), depth - 1))) : 0;
+  } catch { return 0; } // absent, or removed meanwhile
 }
 
 const TIMERS = ['"nextFireAt"', '"CronDelete"', '"ScheduleWakeup"'];
 const WEEK = 7 * 24 * 60 * 60_000; // Claude drops recurring jobs after seven days
+const LATE = 5 * 60_000; // a job can start a little after its time
 
 async function mentions(file: string, words: string[]): Promise<boolean> {
   let tail = Buffer.alloc(0);
@@ -159,13 +165,13 @@ export async function timerUntil(file: string): Promise<number> {
       try { row = JSON.parse(line); } catch { continue; }
       const at = Date.parse(row.timestamp ?? '') || mtimeMs;
       const job = row.toolUseResult;
-      if (job?.id && job.nextFireAt) jobs.set(job.id, job.recurring ? at + WEEK : job.nextFireAt);
+      if (job?.id && job.nextFireAt) jobs.set(job.id, (job.recurring ? at + WEEK : job.nextFireAt) + LATE);
       if (row.type !== 'assistant' || !Array.isArray(row.message?.content)) continue;
       for (const block of row.message.content as { type?: string; name?: string; input?: Record<string, unknown> }[]) {
         if (block?.type !== 'tool_use') continue;
         if (block.name === 'CronDelete') jobs.delete(String(block.input?.id));
-        // A wake-up can fire a little late, and a new one replaces the previous one.
-        if (block.name === 'ScheduleWakeup') jobs.set('wake-up', block.input?.stop ? 0 : at + (Number(block.input?.delaySeconds) || 3600) * 1000 + 5 * 60_000);
+        // A new wake-up replaces the previous one.
+        if (block.name === 'ScheduleWakeup') jobs.set('wake-up', block.input?.stop ? 0 : at + (Number(block.input?.delaySeconds) || 3600) * 1000 + LATE);
       }
     }
   }

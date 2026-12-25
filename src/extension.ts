@@ -1543,14 +1543,15 @@ function putToSleep(sessions: TmuxSessionInfo[]): void {
 /** May this idle chat sleep? It must hold an exact, saved conversation and nothing that stopping it would lose. */
 async function maySleep(session: TmuxSessionInfo, id: string, meta: SessionMeta, minutes: number): Promise<boolean> {
   if (session.background !== false || !inputIsEmpty(await captureScreen(id))) return false;
-  const quiet = (file: string): boolean => Date.now() - lastWrite(file) >= Math.max(minutes, 2) * 60_000;
+  const quiet = (place: string): boolean => Date.now() - lastWrite(place) >= Math.max(minutes, 2) * 60_000;
   if (session.agentCommand === 'claude') {
     const file = session.claudeSessionId && transcriptFile(session.claudeSessionId);
-    return !!file && quiet(file) && claudeTurnFinished(file) && await timerUntil(file) < Date.now();
+    // Helper agents write in the folder beside the history. The history itself also gets notes while a chat is idle.
+    return !!file && quiet(file.replace(/\.jsonl$/, '')) && claudeTurnFinished(file) && await timerUntil(file) < Date.now();
   }
   if (session.agentCommand === 'codex') {
     const live = (await probeCodexBindings([session.agentPid!])).get(session.agentPid!);
-    if (!live?.id || !live.file || !quiet(live.file) || !codexTurnFinished(live.file)) return false;
+    if (!live?.id || !live.file || !hasCodexSession(live.id, live.home) || !quiet(live.file) || !codexTurnFinished(live.file)) return false;
     if (meta.codexSessionId !== live.id || meta.codexHome !== live.home) {
       rememberCodexLink(id, live.id, live.home);
       Object.assign(meta, { codexSessionId: live.id, codexHome: live.home });
@@ -1572,8 +1573,10 @@ async function sleepIdle(minutes: number): Promise<number> {
     const workspace = store;
     const fullId = (short: string): string | undefined => store.allIds().find(id => id.slice(0, 8) === short);
     const idle = async (): Promise<TmuxSessionInfo[]> => {
+      const before = sessionSnapshot;
       await refreshAlive();
-      if (pollFailed || shuttingDown || store !== workspace) return [];
+      // Another refresh can discard this reading. The previous one must not decide what stops.
+      if (sessionSnapshot === before || pollFailed || shuttingDown || store !== workspace) return [];
       pruneDeadTerminals();
       const terminal = vscode.window.activeTerminal;
       const selected = terminal && liveTerminals.get(terminal);
@@ -1585,14 +1588,14 @@ async function sleepIdle(minutes: number): Promise<number> {
           && idleClock.minutes(s) >= minutes;
       });
     };
-    const key = (s: TmuxSessionInfo): string => `${s.id}:${s.agentPid}`;
+    const key = (s: TmuxSessionInfo): string => `${s.id}:${s.agentPid}:${s.idleSince}:${s.activitySec}`;
     const safe = new Set<string>();
     for (const s of await idle()) {
       const id = fullId(s.id);
       const meta = id ? store.meta(id) : undefined;
       if (id && meta && await maySleep(s, id, meta, minutes)) safe.add(key(s));
     }
-    // A chat can start working while the others are checked.
+    // Only a chat nobody touched while the others were checked.
     const victims = safe.size ? (await idle()).filter(s => safe.has(key(s))) : [];
     if (!victims.length) return 0;
     const ram = victims.reduce((sum, s) => sum + s.ramMB, 0);
@@ -1628,6 +1631,17 @@ function terminalEnv(): NodeJS.ProcessEnv {
   return env;
 }
 
+/** Is a recovery command still running, perhaps started before this window was reloaded? */
+function recoveryRunning(lock: string): boolean {
+  try {
+    const age = Date.now() - fs.statSync(lock).mtimeMs;
+    // After a restart, or much later, the number can belong to any other program.
+    if (age > Math.min(os.uptime() * 1000, 3 * 3600_000)) return false;
+    const pid = Number(fs.readFileSync(lock, 'utf8'));
+    return pid > 1 && process.kill(pid, 0);
+  } catch { return false; }
+}
+
 /**
  * Hand chats that lost their session to the user's own recovery program. PTT starts it because sessions started from
  * VS Code keep VS Code's file permissions, and because PTT must know which tabs were left closed on purpose.
@@ -1643,26 +1657,33 @@ async function recoverLostChats(): Promise<void> {
   }
   if (shuttingDown || pollFailed || !store.allIds().some(recoverable)) return;
   const workspace = store;
+  const lock = path.join(os.homedir(), '.terminal-tabs', 'recovery.lock');
+  const output = path.join(os.homedir(), '.terminal-tabs', 'recovery.out');
   const lost = store.allIds().filter(recoverable).length;
-  log(`↻ ${lost} open chat(s) have lost their sessions. Starting the recovery command`);
-  diag(`recovery started lost=${lost}`);
-  const child = cp.spawn('/bin/sh', ['-c', command], { detached: true, stdio: ['ignore', 'pipe', 'ignore'], cwd: os.homedir(), env: terminalEnv() });
-  child.unref(); // it finishes even if this window closes
-  let printed = '';
-  child.stdout.on('data', (data: Buffer) => { if (printed.length < 100_000) printed += data.toString(); });
-  const code = await new Promise<number | null>(resolve => {
-    child.once('error', () => resolve(-1));
-    child.once('close', resolve);
-    child.once('exit', result => { setTimeout(() => resolve(result), 2000); }); // something it started can hold the pipe
-  });
+  if (recoveryRunning(lock)) {
+    diag(`recovery already running lost=${lost}`);
+    while (recoveryRunning(lock) && !shuttingDown) await new Promise<void>(resolve => setTimeout(resolve, 2000));
+  } else {
+    log(`↻ ${lost} open chat(s) have lost their sessions. Starting the recovery command`);
+    diag(`recovery started lost=${lost}`);
+    // It writes to a file, not to this window, and finishes even if the window closes or reloads.
+    const child = cp.spawn('/bin/sh', ['-c', 'echo $$ > "$3"; /bin/sh -c "$1" > "$2"; code=$?; rm -f "$3"; exit $code', 'ptt', command, output, lock],
+      { detached: true, stdio: 'ignore', cwd: os.homedir(), env: terminalEnv() });
+    child.unref();
+    const code = await new Promise<number | null>(resolve => { child.once('error', () => resolve(-1)); child.once('exit', resolve); });
+    diag(`recovery command exit=${code}`);
+  }
   if (shuttingDown || store !== workspace) return;
   await refreshAlive();
   if (shuttingDown || pollFailed) return;
-  const resting = new Set(printed.split(/\s+/));
+  let printed = '';
+  try { printed = fs.readFileSync(output, 'utf8'); } catch { /* it could not start */ }
+  const resting = new Set(printed.split('\n').map(line => line.trim()));
   const asleep = store.allIds().filter(id => resting.has(id) && recoverable(id));
   store.rememberTabs(asleep, 'sleeping');
-  log(`↻ recovery command ended with ${code}. ${asleep.length} chat(s) left asleep`);
-  diag(`recovery ended code=${code} asleep=${asleep.length} interrupted=${store.allIds().filter(recoverable).length}`);
+  const interrupted = store.allIds().filter(recoverable).length;
+  log(`↻ recovery finished. ${asleep.length} chat(s) left asleep, ${interrupted} still interrupted`);
+  diag(`recovery ended asleep=${asleep.length} interrupted=${interrupted}`);
   await restorePrevious('attach');
   tree?.refresh();
 }
@@ -1700,7 +1721,9 @@ async function autoSuspendSweep(): Promise<void> {
   if (!useTmux) return;
   const hours = cfg('autoSuspendHours', 12);
   if (!hours || hours <= 0) return;
-  const victims = (await suspendable(Date.now() / 1000 - hours * 3600)).filter(canAutoSuspendSession);
+  // tmux counts keys as activity, not output, so a chat can work unattended for longer than this.
+  const victims = (await suspendable(Date.now() / 1000 - hours * 3600))
+    .filter(s => canAutoSuspendSession(s) && s.status.state !== 'working' && s.status.state !== 'waiting');
   if (!victims.length) return;
   const ram = victims.reduce((a, s) => a + s.ramMB, 0);
   putToSleep(victims);

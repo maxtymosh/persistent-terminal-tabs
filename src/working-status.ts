@@ -103,21 +103,28 @@ export function foregroundAgentDetails(
 const CLAUDE_OWN = new Set(['sh', 'git']);
 
 /**
- * Is a command still running that the agent started? Agents keep their helpers, such as MCP servers, on the pane's own
- * terminal and run commands on another one or on none.
+ * Does the pane run anything besides the agent and its helpers? Agents keep helpers, such as MCP servers, on the pane's
+ * own terminal and run commands on another one or on none. A job started from the pane's shell sits beside the agent.
  */
 export function runsCommands(
-  agent: ForegroundAgent, processes: Map<string, PaneProcess>, children: Map<string, string[]>,
+  panePid: string, agent: ForegroundAgent, processes: Map<string, PaneProcess>, children: Map<string, string[]>,
 ): boolean {
+  const alive = (pid: string): boolean => processes.get(pid)?.state.startsWith('Z') === false;
+  for (let pid = agent.process.pid; pid !== panePid;) {
+    const parent = processes.get(pid)?.ppid;
+    if (!parent || children.get(parent)?.some(child => child !== pid && alive(child))) return true;
+    pid = parent;
+  }
   const stack = [...(children.get(agent.process.pid) ?? [])];
   const seen = new Set<string>();
   while (stack.length) {
-    const process = processes.get(stack.pop()!);
-    if (!process || seen.has(process.pid)) continue;
-    seen.add(process.pid);
+    const pid = stack.pop()!;
+    const process = processes.get(pid);
+    if (!process || seen.has(pid)) continue;
+    seen.add(pid);
     const own = agent.name === 'claude' && CLAUDE_OWN.has(process.command.split(/[\\/]/).pop() ?? '');
-    if (process.tty !== agent.process.tty && !process.state.startsWith('Z') && !own) return true;
-    stack.push(...(children.get(process.pid) ?? []));
+    if (process.tty !== agent.process.tty && alive(pid) && !own) return true;
+    stack.push(...(children.get(pid) ?? []));
   }
   return false;
 }

@@ -67,7 +67,7 @@ With automatic startup enabled and at most eight saved chats by default, PTT can
 
 ### Recover automatically after a restart
 
-Set `terminalTabs.recoveryCommand` to your own shell command, and PTT runs it once after startup when tabs that were open have lost their sessions. Use it to bring chats back your own way, for example unfinished work first. When it ends, PTT reconnects the chats that are running again. To show a tab as sleeping, print its full ID on a line of its own. Tab IDs are in the workspace files under `~/.terminal-tabs/workspaces/`. Other missing tabs keep the purple triangle. The command continues if you close the window. A project cannot set it: VS Code reads this setting only from your user settings.
+Set `terminalTabs.recoveryCommand` to your own shell command, and PTT runs it once after startup when tabs that were open have lost their sessions. Use it to bring chats back your own way, for example unfinished work first. When it ends, PTT reconnects the chats that are running again. To show a tab as sleeping, print its full ID, alone on its line. Tab IDs are in the workspace files under `~/.terminal-tabs/workspaces/`. Other missing tabs keep the purple triangle. The command continues if you close the window. A project cannot set it: VS Code reads this setting only from your user settings.
 
 ## Let idle chats sleep
 
@@ -85,7 +85,7 @@ A chat stays awake while it or one of its helper agents works, waits for your an
 
 A reboot ends running processes. Resuming a conversation depends on the agent's saved history and resume support; arbitrary shell programs cannot be restored from a chat transcript.
 
-By default, a closed tmux chat stays running. PTT may suspend a closed, idle, resumable session after 12 hours to free memory. Set `terminalTabs.autoSuspendHours` to `0` to disable that behavior. Work producing terminal output refreshes its activity. Manual Suspend also ends the process; Drop removes the saved tab and ends its tmux session.
+By default, a closed tmux chat stays running. PTT may suspend a closed, idle, resumable session after 12 hours to free memory. Set `terminalTabs.autoSuspendHours` to `0` to disable that behavior. A chat that works or waits for you is left alone. Manual Suspend also ends the process; Drop removes the saved tab and ends its tmux session.
 
 ## Useful settings
 

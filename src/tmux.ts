@@ -369,7 +369,7 @@ export interface TmuxSessionInfo {
   claudeStatus?: ClaudeStatus; // native process-bound lifecycle state, never inferred from its static title
   claudeSessionId?: string; // exact conversation of the verified Claude process (may differ from the PTT id)
   idleSince?: number; // ms, when the agent itself reports the moment it became idle
-  background?: boolean; // a command the agent started is still running
+  background?: boolean; // something besides the agent and its helpers runs in the pane
   working: boolean;
   status: AgentStatus;
   ramMB: number;    // ~RSS of the pane pid's process subtree (0 if unknown)
@@ -480,7 +480,7 @@ function sessionSnapshot(raw: string, processes: Map<string, PaneProcess>): Tmux
       claudeStatus: nativeStatus,
       claudeSessionId: native?.sessionId,
       idleSince: status.state === 'idle' ? native?.statusSince : undefined,
-      background: agent ? runsCommands(agent, processes, kids) : undefined,
+      background: agent ? runsCommands(pid, agent, processes, kids) : undefined,
       working: status.state === 'working',
       status,
       ramMB: pid ? Math.round(subtreeKB(pid) / 1024) : 0,
@@ -541,14 +541,19 @@ export function capturePane(id: string): string | undefined {
   }
 }
 
-/** The visible screen with its colours, so typed text can be told apart from a dim suggestion. Empty when unreadable. */
-export function captureScreen(id: string): Promise<string> {
+/**
+ * The visible screen with its colours, so typed text can be told apart from a dim suggestion. Empty when it cannot be
+ * read, or when the session has more panes than the one PTT knows.
+ */
+export async function captureScreen(id: string): Promise<string> {
   const tmux = tmuxPath();
-  if (!tmux) return Promise.resolve('');
-  return new Promise(resolve => {
-    cp.execFile(tmux, [...socketArgs(), 'capture-pane', '-e', '-p', '-t', sessionName(id)],
+  if (!tmux) return '';
+  const run = (...args: string[]): Promise<string> => new Promise(resolve => {
+    cp.execFile(tmux, [...socketArgs(), ...args, '-t', sessionName(id)],
       { encoding: 'utf8', timeout: 8000, maxBuffer: 1024 * 1024 }, (error, stdout) => resolve(error ? '' : stdout));
   });
+  const panes = await run('list-panes', '-s', '-F', '#{pane_id}');
+  return panes.trim().split('\n').length === 1 ? run('capture-pane', '-e', '-p') : '';
 }
 
 /** Codex's OSC terminal title stays complete even when its visible footer is truncated. */

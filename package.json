@@ -462,7 +462,7 @@
         "terminalTabs.autoSuspendHours": {
           "type": "number",
           "default": 12,
-          "description": "Auto-suspend a CLOSED tab's tmux session after it's been idle (no terminal output) for this many hours — frees its RAM while KEEPING the tab (it re-resumes from its transcript on click). Sessions doing background work keep their activity fresh and are never touched; only genuinely-parked sessions are reaped. Runs at startup and every 30 min. Set 0 to disable. The manual 'Suspend Closed Tabs (Free RAM)' button (🌙) ignores this and suspends every closed session now."
+          "description": "Auto-suspend a CLOSED tab's tmux session after it's been idle (no terminal output) for this many hours — frees its RAM while KEEPING the tab (it re-resumes from its transcript on click). A chat that works or waits for you is never touched. Runs at startup and every 30 min. Set 0 to disable. The manual 'Suspend Closed Tabs (Free RAM)' button (🌙) ignores this and suspends every closed session now."
         },
         "terminalTabs.autoSleepMinutes": {
           "type": "number",
@@ -474,7 +474,7 @@
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "Shell command PTT runs once after startup when open tabs have lost their sessions, for example after a restart. Use it to bring chats back your own way. When it ends, PTT reconnects the chats that are running again. Print the ID of each tab that should stay closed, one per line, to show it as sleeping. Empty turns this off."
+          "description": "Shell command PTT runs once after startup when open tabs have lost their sessions, for example after a restart. Use it to bring chats back your own way. When it ends, PTT reconnects the chats that are running again. Print the ID of each tab that should stay closed, alone on its line, to show it as sleeping. Empty turns this off."
         },
         "terminalTabs.closeDebounceMs": {
           "type": "number",
