@@ -152,7 +152,7 @@ export class TabsTree
       : 'Closed — click to open';
     // Tooltip: state, then the AI recap (the searchable summary), then the folder. Press ✨ to (re)generate the recap.
     const tip = new vscode.MarkdownString(undefined, true);
-    tip.appendMarkdown(`**${meta?.title || node.id.slice(0, 8)}**\n\n${state}${detail ? `\n\n${detail}` : ''}\n\n`);
+    tip.appendMarkdown(`**${meta?.title || node.id.slice(0, 8)}**\n\n${state}${detail ? `\n\n${detail}` : ''}${meta?.keepAwake ? '\n\nKeep Awake is on' : ''}\n\n`);
     tip.appendMarkdown(meta?.recap ? `${meta.recap}\n\n` : '_No recap yet — press ✨ to generate._\n\n');
     if (meta?.cwd) tip.appendMarkdown(`\`${meta.cwd}\``);
     item.tooltip = tip;

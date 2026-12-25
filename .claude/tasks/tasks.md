@@ -4,6 +4,8 @@
 
 ## Current repair
 
+- [ ] [P1] [TASK-036] [Automatic sleep and recovery](items/task-036-automatic-sleep-and-recovery.md). First restart and first idle hour in real use.
+
 - [ ] [P1] [TASK-034] [Restore compressed Codex history](items/task-034-compressed-codex.md). Local desktop recovery and verification.
 
 - [ ] [P1] [TASK-033] [Continue work after a crash](items/task-033-continue-recovery.md). Local desktop activation and real workload follow-up.

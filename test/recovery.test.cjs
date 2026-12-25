@@ -34,9 +34,9 @@ test.after(() => {
 });
 
 // Recreate the host module over the same on-disk slice, without deactivating the old one.
-async function start({live = [], adopted, auto = false, fail = false, closeToDrop = false, suspendOnClose = false} = {}) {
+async function start({live = [], adopted, auto = false, fail = false, closeToDrop = false, suspendOnClose = false, settings = {}} = {}) {
   const terminals = [], handlers = new Map(), warnings = [], killed = [];
-  const control = {fail, answer:'Restore', launches:[]};
+  const control = {fail, answer:'Restore', launches:[], timers:{}, screens:{}, files:{}, bindings:new Map(), infos:[], attachedTo:[]};
   const hook = {dispose(){}};
   let close, tree;
   if (adopted) terminals.push({processId:Promise.resolve(42),dispose(){assert.fail('disposed adopted terminal')}});
@@ -47,12 +47,12 @@ async function start({live = [], adopted, auto = false, fail = false, closeToDro
     ThemeColor:class{constructor(id){this.id=id}}, MarkdownString:class{appendMarkdown(){}},
     TreeItemCollapsibleState:{None:0}, Uri:{file:fsPath=>({fsPath,scheme:'file'})},
     workspace:{workspaceFolders:[{uri:{scheme:'file',fsPath:key}}],getConfiguration:()=>({
-      get:(k,def)=>({codexResumeArgs:control.args,autoSuspendHours:0,openOnStartup:auto,autoRecapOnOpen:false,closeToDrop,suspendOnClose}[k] ?? def)})},
+      get:(k,def)=>({codexResumeArgs:control.args,autoSuspendHours:0,openOnStartup:auto,autoRecapOnOpen:false,closeToDrop,suspendOnClose,...settings}[k] ?? def)})},
     commands:{registerCommand:(name,fn)=>{handlers.set(name,fn);return hook},executeCommand:async()=>{}},
     window:{terminals,createOutputChannel:()=>({appendLine(){},show(){}}),createStatusBarItem:()=>({show(){}}),
       createTreeView:(_,options)=>{tree=options.treeDataProvider;return{selection:[],onDidChangeSelection:()=>hook}},
       registerFileDecorationProvider:()=>hook,onDidOpenTerminal:()=>hook,onDidCloseTerminal:fn=>{close=fn;return hook},
-      showInformationMessage(){},showWarningMessage:async msg=>{warnings.push(msg);return control.answer},
+      showInformationMessage(text){control.infos.push(text)},showWarningMessage:async msg=>{warnings.push(msg);return control.answer},
       createTerminal(opts){
         const [action,id] = opts.shellArgs;
         if(control.failTab===id)throw Error('terminal unavailable');
@@ -65,7 +65,11 @@ async function start({live = [], adopted, auto = false, fail = false, closeToDro
     tmuxAvailable:()=>true, applyTmuxConf(){}, tmuxDiag:()=>'', killSession:id=>killed.push(id),
     listSessionsAsync:async()=>{
       if(control.fail) throw Error('timeout');
-      return live.map(id=>({id:id.slice(0,8),attached:id===adopted,status:{state:'idle'},command:'zsh'}));
+      const reading = live.map(chat=>typeof chat==='string'?chat:{...chat});
+      if(control.duringReading){await null;control.duringReading()} // once the reading is under way
+      else if(control.slow)await new Promise(setImmediate);
+      return reading.map(chat=>typeof chat==='string'?{id:chat}:chat).filter(chat=>!killed.includes(chat.id.slice(0,8)))
+        .map(({id,...rest})=>({id:id.slice(0,8),attached:id===adopted,status:{state:'idle'},command:'zsh',ramMB:0,activitySec:0,...rest}));
     },
     attachedClientSessionsAsync:async()=>new Map(adopted?[[42,adopted.slice(0,8)]]:[]),
     hasTranscript:id=>id!==control.missing,hasCodexSession:id=>id!==control.missing,
@@ -73,21 +77,24 @@ async function start({live = [], adopted, auto = false, fail = false, closeToDro
       control.launches.push({id,spec,resumeId});
       return {shellPath:'tmux',shellArgs:['cold',id,spec.recoveryPrompt,prior]};
     },
+    captureScreen:async id=>control.screens[id] ?? '❯\u00a0\n────',
     tmuxAttach:id=>({shellPath:'tmux',shellArgs:['attach',id]})
   };
-  global.setTimeout=(fn,ms)=>{if(ms===100||ms===5000)queueMicrotask(fn);return 1};
-  global.setInterval=()=>1;
+  global.setTimeout=(fn,ms)=>{if(ms===100||ms===5000)queueMicrotask(fn);control.timers[ms]=fn;return 1};
+  global.setInterval=(fn,ms)=>{control.timers[`every ${ms}`]=fn;return 1};
   Module._load=function(name,...args){
     if(name==='vscode')return vscode;
     if(name==='./tmux')return tmux;
-    if(name==='./sessions')return {transcriptCwds:()=>new Map(),transcriptCwd:()=>home};
-    if(name==='./codex-history')return {configureCodexHistory(){},refreshCodexThreads:async()=>{}};
+    if(name==='./sessions')return {transcriptCwds:()=>new Map(),transcriptCwd:()=>home,transcriptFile:id=>control.files[id]};
+    if(name==='./codex-profile')return {...load.call(this,name,...args),probeCodexBindings:async()=>control.bindings};
+    if(name==='./codex-history')return {configureCodexHistory(){},refreshCodexThreads:async()=>{},matchCodexScreen(){},cachedCodexThread(){}};
     return load.call(this,name,...args);
   };
   delete require.cache[require.resolve('../out/extension')];
   const ext = require('../out/extension');
   await ext.activate({subscriptions:[]});
-  return {terminals,warnings,killed,control,ext,
+  return {terminals,warnings,killed,control,ext,vscode,live,
+    tip:id=>tree.getTreeItem(row(id)).tooltip,
     icon:id=>tree.getTreeItem(row(id)).iconPath,
     call:(name,id)=>handlers.get('terminalTabs.'+name)(row(id)),
     exit:(id,reason)=>{const t=terminals.find(x=>x.id===id);t.dispose();t.exitStatus={reason,code:1};close(t)}};
@@ -300,4 +307,260 @@ test('bulk suspension remembers only eligible detached tabs',async()=>{
   assert.equal(path.basename(next.icon(a).fsPath),'sleep.svg');
   assert.equal(next.icon(b).id,'warning');
   assert.equal(next.icon(c).id,'circle-outline');
+});
+
+/* Automatic sleep */
+
+const HOUR = 3600000;
+const history = path.join(home,'chat.jsonl');
+const idleClaude = (id, extra={}) => ({id, agentCommand:'claude', agentPid:Number(id.slice(0,8))+100, claudeSessionId:id, idleSince:Date.now()-2*HOUR, background:false, ramMB:500, ...extra});
+const answered = {type:'assistant',message:{stop_reason:'end_turn',content:[]}};
+function writeHistory(...rows) {
+  fs.writeFileSync(history,rows.map(row=>JSON.stringify(row)).join('\n'));
+  fs.utimesSync(history,new Date(Date.now()-2*HOUR),new Date(Date.now()-2*HOUR));
+}
+const helpers = history.replace('.jsonl','');
+function helperWrites() { fs.mkdirSync(path.join(helpers,'subagents'),{recursive:true}); fs.writeFileSync(path.join(helpers,'subagents','agent-1.jsonl'),'{}'); }
+async function sleepHost(live, settings={autoSleepMinutes:60}, options={}) {
+  writeHistory(answered);
+  fs.rmSync(helpers,{recursive:true,force:true});
+  const host=await start({live,settings,...options});
+  for(const chat of live)host.control.files[chat.claudeSessionId]=history;
+  host.sweep=()=>host.control.timers['every 60000']();
+  return host;
+}
+const asleep = () => read().allIds().filter(id=>read().meta(id).sleeping);
+
+test('an idle chat falls asleep with its tab kept, stays out of restore and wakes on a click',async()=>{
+  seed(3);
+  const host=await sleepHost([idleClaude(a),idleClaude(b)]);
+  for(const id of [a,b])await host.call('openTab',id);
+  host.vscode.window.activeTerminal=host.terminals[1];
+  host.vscode.window.state={focused:false};
+  await host.sweep();
+  assert.deepEqual(host.killed,[a.slice(0,8)],'the selected chat stays awake');
+  assert.deepEqual(asleep(),[a]);
+  assert.equal(read().wasOpen(a),false);
+  assert.deepEqual(host.terminals.map(t=>t.id),[b]);
+  assert.equal(path.basename(host.icon(a).fsPath),'sleep.svg');
+  await host.call('openTab',a);
+  assert.equal(host.control.launches.at(-1).id,a);
+  assert.equal(host.control.launches.at(-1).spec.recoveryPrompt,undefined);
+  assert.deepEqual(asleep(),[]);
+});
+
+test('every doubt keeps a chat awake',async()=>{
+  const recent=Date.now()-10*60000;
+  const cases={
+    'worked ten minutes ago':{idleSince:recent},
+    'typed in ten minutes ago':{activitySec:recent/1000},
+    'working':{status:{state:'working'}},
+    'waiting for an answer':{status:{state:'waiting'}},
+    'unknown state':{status:{state:'unknown'}},
+    'runs a command in the background':{background:true},
+    'processes unreadable':{background:undefined},
+    'no exact conversation':{claudeSessionId:undefined},
+    'another agent':{agentCommand:'grok'},
+    'open in another window':{attached:true},
+  };
+  for(const [why,extra] of Object.entries(cases)){
+    seed(2,[a]);
+    const host=await sleepHost([idleClaude(a,extra)]);
+    await host.sweep();
+    assert.deepEqual(host.killed,[],why);
+  }
+  for(const [why,prepare] of Object.entries({
+    'unsent text':host=>{host.control.screens[a]='❯\u00a0can we do\n────'},
+    'history missing':host=>{host.control.files={}},
+    'its helper agents still write':()=>helperWrites(),
+    'a reminder is set':()=>writeHistory({type:'user',toolUseResult:{id:'a1',nextFireAt:Date.now()+HOUR}},answered),
+    'stopped at its usage limit':()=>writeHistory(answered,{...answered,isApiErrorMessage:true}),
+    'paused at its usage limit':()=>writeHistory({type:'user',isMeta:true,message:{content:'[Usage limit reached; a short grace allowance remains'}},answered),
+    'tmux did not answer':host=>{host.control.fail=true},
+    'Keep Awake':host=>host.call('toggleKeepAwake',a),
+  })){
+    seed(2,[a]);
+    const host=await sleepHost([idleClaude(a)]);
+    await prepare(host);
+    await host.sweep();
+    assert.deepEqual(host.killed,[],why);
+  }
+  seed(2,[a]);
+  const off=await sleepHost([idleClaude(a)],{});
+  await off.sweep();
+  assert.deepEqual(off.killed,[],'off by default');
+});
+
+test('notes Claude adds to an idle history do not keep the chat awake',async()=>{
+  seed(2,[a]);
+  const host=await sleepHost([idleClaude(a)]);
+  fs.appendFileSync(history,'\n'+JSON.stringify({type:'pr-link',timestamp:new Date().toISOString()})+'\n'+JSON.stringify({type:'permission-mode'}));
+  await host.sweep();
+  assert.deepEqual(host.killed,[a.slice(0,8)]);
+});
+
+test('a chat that starts working while others are checked is left alone',async()=>{
+  seed(2,[a,b]);
+  const chats=[idleClaude(a),idleClaude(b)];
+  const host=await sleepHost(chats);
+  const files=host.control.files;
+  host.control.files=new Proxy(files,{get(target,id){if(id===b)chats[0].status={state:'working'};return target[id]}});
+  await host.sweep();
+  assert.deepEqual(host.killed,[b.slice(0,8)]);
+});
+
+test('a reading that another refresh discarded cannot stop a chat',async()=>{
+  seed(3,[a,b]);
+  const chats=[idleClaude(a),idleClaude(b)], host=await sleepHost(chats);
+  for(const id of [a,b])await host.call('openTab',id);
+  host.vscode.window.activeTerminal=undefined;
+  // Both were judged safe. Then the user sends a prompt in one and closes the other while tmux is read again.
+  host.control.screens=new Proxy({},{get(_,id){if(id===b){
+    Object.assign(chats[0],{status:{state:'working'},idleSince:undefined,activitySec:Date.now()/1000});
+    host.control.duringReading=()=>{Object.assign(host.control,{duringReading:undefined,slow:true});host.exit(b,3)};
+  }}});
+  await host.sweep();
+  assert.ok(!host.killed.includes(a.slice(0,8)));
+});
+
+test('putting idle chats to sleep by hand spares one that was touched after its check',async()=>{
+  seed(3,[a,b]);
+  const chats=[idleClaude(a),idleClaude(b)], host=await sleepHost(chats,{});
+  host.control.screens=new Proxy({},{get(_,id){if(id===b)chats[0].activitySec=Date.now()/1000}});
+  await host.call('sleepIdle');
+  assert.deepEqual(host.killed,[b.slice(0,8)],'the draft typed in the first chat survives');
+});
+
+test('the 12-hour rule for closed chats leaves working and waiting ones alone',async()=>{
+  for(const [state,ends] of [['working',0],['waiting',0],['idle',1]]){
+    seed(2,[a]);
+    const host=await sleepHost([idleClaude(a,{status:{state},activitySec:Date.now()/1000-13*3600})],{autoSuspendHours:12});
+    await host.control.timers['every 1800000']();
+    assert.equal(host.killed.length,ends,state);
+  }
+});
+
+test('split panes beside the selected chat stay while the window is in use',async()=>{
+  seed(2);
+  const host=await sleepHost([idleClaude(a),idleClaude(b)]);
+  for(const id of [a,b])await host.call('openTab',id);
+  host.vscode.window.activeTerminal=host.terminals[1];
+  host.vscode.window.state={focused:true};
+  await host.sweep();
+  assert.deepEqual(host.killed,[]);
+  host.vscode.window.state={focused:false};
+  await host.sweep();
+  assert.deepEqual(host.killed,[a.slice(0,8)]);
+});
+
+test('Codex sleeps only with the exact conversation it has open',async()=>{
+  const thread='cccccccc-1234-4234-8234-123456789abc', codex={id:a,agentCommand:'codex',agentPid:7,background:false,activitySec:0};
+  seed(2,[a]);
+  const host=await sleepHost([codex]);
+  const clock=Date.now;
+  try {
+    Date.now=()=>clock()+61*60000;
+    await host.sweep();
+    assert.deepEqual(host.killed,[],'its conversation could not be identified');
+    host.control.bindings=new Map([[7,{id:thread,home,file:history}]]);
+    writeHistory({type:'event_msg',payload:{type:'task_started'}});
+    await host.sweep();
+    assert.deepEqual(host.killed,[],'its last turn has not finished');
+    writeHistory({type:'event_msg',payload:{type:'task_complete'}});
+    fs.utimesSync(history,new Date(Date.now()),new Date(Date.now()));
+    await host.sweep();
+    assert.deepEqual(host.killed,[],'its history was written just now');
+    writeHistory({type:'event_msg',payload:{type:'task_complete'}});
+    await host.sweep();
+  } finally { Date.now=clock; }
+  assert.deepEqual(host.killed,[a.slice(0,8)]);
+  assert.equal(read().meta(a).codexSessionId,thread);
+  assert.equal(read().meta(a).codexHome,home);
+});
+
+test('idle chats can be put to sleep now, and Keep Awake is remembered',async()=>{
+  seed(3,[a,b,c]);
+  const host=await sleepHost([idleClaude(a,{idleSince:Date.now()-5*60000}),idleClaude(b),idleClaude(c,{status:{state:'working'}})],{});
+  await host.call('toggleKeepAwake',b);
+  await host.call('sleepIdle');
+  assert.deepEqual(asleep(),[a]);
+  assert.match(host.control.infos.at(-1),/^1 idle chat/);
+  assert.equal(read().meta(b).keepAwake,true);
+  await host.call('toggleKeepAwake',b);
+  assert.equal(read().meta(b).keepAwake,undefined);
+});
+
+/* Automatic recovery */
+
+// VS Code outlives the recovery command. The test process needs a reason to do the same.
+async function recover(host) {
+  const alive=interval(()=>{},1000);
+  try { await host.control.timers[6500](); } finally { clearInterval(alive); }
+}
+
+test('after a restart the recovery command runs once, chats it started reconnect and the ones it lists sleep',async()=>{
+  seed(5,[a,b,c,d]);
+  const log=path.join(home,'recovered');
+  fs.rmSync(log,{force:true});
+  const live=[];
+  process.env.VSCODE_IPC_HOOK='internal';
+  const host=await start({live,settings:{recoveryCommand:`echo "$VSCODE_IPC_HOOK|$COLORTERM|$HOME" >> '${log}'; echo ${c}; echo ${e}; echo ${a}; echo failed ${d} no history`}});
+  const wait=recover(host);
+  live.push(a,b);
+  await wait;
+  delete process.env.VSCODE_IPC_HOOK;
+  assert.match(fs.readFileSync(log,'utf8'),/^\|truecolor\|\/.+\n$/);
+  assert.deepEqual(host.terminals.map(t=>[t.action,t.id]),[['attach',a],['attach',b]]);
+  assert.deepEqual(asleep(),[c],'a running chat and a closed tab are not marked');
+  assert.equal(host.icon(d).id,'warning','a chat that did not return stays marked as interrupted');
+  assert.equal(host.warnings.length,0);
+  await recover(host);
+  assert.equal(fs.readFileSync(log,'utf8').split('\n').length,3,'the missing chat is offered again on the next start');
+});
+
+test('a window that reloads during a recovery waits for it instead of starting another',async()=>{
+  const dir=path.join(home,'.terminal-tabs'), lock=path.join(dir,'recovery.lock'), again=path.join(home,'again');
+  const settings={recoveryCommand:`touch '${again}'`};
+  seed(3,[a,b]);
+  const live=[], host=await start({live,settings});
+  fs.writeFileSync(lock,String(process.pid));
+  let waits=0;
+  global.setTimeout=(fn,ms)=>{
+    if(ms===2000&&++waits===3){live.push(a);fs.writeFileSync(path.join(dir,'recovery.out'),b+'\n');fs.rmSync(lock)}
+    queueMicrotask(fn);return 1;
+  };
+  await recover(host);
+  assert.equal(fs.existsSync(again),false);
+  assert.deepEqual(host.terminals.map(t=>[t.action,t.id]),[['attach',a]]);
+  assert.deepEqual(asleep(),[b]);
+  // A lock from before the last restart can name any other program.
+  seed(2,[a]);
+  const next=await start({settings});
+  fs.writeFileSync(lock,String(process.pid));
+  const old=new Date(Date.now()-os.uptime()*1000-60000);
+  fs.utimesSync(lock,old,old);
+  await recover(next);
+  assert.equal(fs.existsSync(again),true);
+  assert.equal(fs.existsSync(lock),false,'the command removes its own lock');
+});
+
+test('recovery needs a setting, lost chats and a readable tmux',async()=>{
+  const log=path.join(home,'never'), settings={recoveryCommand:`touch '${log}'`};
+  seed(2,[a]);
+  await recover(await start({}));
+  await recover(await start({live:[a],settings}));
+  const busy=await start({fail:true,settings});
+  global.setTimeout=fn=>{queueMicrotask(fn);return 1};
+  await recover(busy);
+  seed(2,[]);
+  await recover(await start({settings}));
+  assert.equal(fs.existsSync(log),false);
+});
+
+test('a recovery command that fails leaves every chat marked as interrupted',async()=>{
+  seed(2,[a,b]);
+  const host=await start({settings:{recoveryCommand:'exit 3'}});
+  await recover(host);
+  assert.deepEqual(host.terminals,[]);
+  for(const id of [a,b])assert.equal(host.icon(id).id,'warning');
 });

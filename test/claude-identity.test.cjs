@@ -38,8 +38,31 @@ test('the Claude PID record proves a conversation id only for the exact live pan
   fs.writeFileSync(file, JSON.stringify({ ...record, status: 'some-future-state' }));
   assert.deepEqual(claudeNative(owner, 'tt-5f41bd1d', dir), { status: undefined, sessionId: id },
     'identity does not depend on a known lifecycle status');
+  const since = Date.now() - 60000;
+  fs.writeFileSync(file, JSON.stringify({ ...record, statusUpdatedAt: since }));
+  assert.equal(claudeNative(owner, 'tt-5f41bd1d', dir).statusSince, since);
+  for (const bad of [Date.now() + 60000, 'yesterday', 0, null]) {
+    fs.writeFileSync(file, JSON.stringify({ ...record, statusUpdatedAt: bad }));
+    assert.equal(claudeNative(owner, 'tt-5f41bd1d', dir).statusSince, undefined, `no idle time from ${bad}`);
+  }
   fs.writeFileSync(file, '{partial');
   assert.equal(claudeNative(owner, 'tt-5f41bd1d', dir), undefined);
+});
+
+test('a chat that moved into another folder reopens where Claude looks for it', t => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ptt-moved-'));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const id = '133300a0-b437-42dc-a2d1-1df3daa9265d';
+  const dir = path.join(home, '.claude', 'projects', '-work-shop');
+  fs.mkdirSync(dir, { recursive: true });
+  const folder = rows => {
+    fs.writeFileSync(path.join(dir, `${id}.jsonl`), rows.map(cwd => JSON.stringify({ type: 'user', cwd })).join('\n'));
+    const out = run(`const s = require('./out/sessions'); console.log(JSON.stringify([s.transcriptCwd('${id}'), s.transcriptCwds(['${id}']).get('${id}')]))`, { HOME: home });
+    assert.equal(out.status, 0, out.stderr);
+    return JSON.parse(out.stdout);
+  };
+  assert.deepEqual(folder(['/work/shop/theme', '/work/shop', '/work/other']), ['/work/shop', '/work/shop']);
+  assert.deepEqual(folder(['/moved/shop', '/moved/other']), ['/moved/shop', '/moved/shop'], 'a renamed project keeps its first folder');
 });
 
 test('recap reads the bound Claude conversation; the PTT id alone still finds nothing (the reported failure)', () => {

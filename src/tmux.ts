@@ -1,5 +1,5 @@
 import { findCodexRollout, codexRollout, shellQuote } from './codex-profile';
-import { foregroundAgentDetails, parseProcessSnapshot, PaneProcess } from './working-status';
+import { foregroundAgentDetails, parseProcessSnapshot, PaneProcess, runsCommands } from './working-status';
 import { claudeNative, ClaudeStatus } from './claude-status';
 import { AgentStatus, resolveAgentStatus } from './agent-status';
 import { readStatusRecord } from './status-record';
@@ -368,6 +368,8 @@ export interface TmuxSessionInfo {
   agentCommand?: string; // verified live foreground agent, including shell-wrapped launches
   claudeStatus?: ClaudeStatus; // native process-bound lifecycle state, never inferred from its static title
   claudeSessionId?: string; // exact conversation of the verified Claude process (may differ from the PTT id)
+  idleSince?: number; // ms, when the agent itself reports the moment it became idle
+  background?: boolean; // something besides the agent and its helpers runs in the pane
   working: boolean;
   status: AgentStatus;
   ramMB: number;    // ~RSS of the pane pid's process subtree (0 if unknown)
@@ -477,6 +479,8 @@ function sessionSnapshot(raw: string, processes: Map<string, PaneProcess>): Tmux
       agentPid: agent ? Number(agent.process.pid) : undefined,
       claudeStatus: nativeStatus,
       claudeSessionId: native?.sessionId,
+      idleSince: status.state === 'idle' ? native?.statusSince : undefined,
+      background: agent ? runsCommands(pid, agent, processes, kids) : undefined,
       working: status.state === 'working',
       status,
       ramMB: pid ? Math.round(subtreeKB(pid) / 1024) : 0,
@@ -535,6 +539,21 @@ export function capturePane(id: string): string | undefined {
   } catch {
     return undefined; // session gone, or tmux busy — treat as "no change"
   }
+}
+
+/**
+ * The visible screen with its colours, so typed text can be told apart from a dim suggestion. Empty when it cannot be
+ * read, or when the session has more panes than the one PTT knows.
+ */
+export async function captureScreen(id: string): Promise<string> {
+  const tmux = tmuxPath();
+  if (!tmux) return '';
+  const run = (...args: string[]): Promise<string> => new Promise(resolve => {
+    cp.execFile(tmux, [...socketArgs(), ...args, '-t', sessionName(id)],
+      { encoding: 'utf8', timeout: 8000, maxBuffer: 1024 * 1024 }, (error, stdout) => resolve(error ? '' : stdout));
+  });
+  const panes = await run('list-panes', '-s', '-F', '#{pane_id}');
+  return panes.trim().split('\n').length === 1 ? run('capture-pane', '-e', '-p') : '';
 }
 
 /** Codex's OSC terminal title stays complete even when its visible footer is truncated. */
