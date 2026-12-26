@@ -865,8 +865,8 @@ async function isDone(id: string, meta: SessionMeta): Promise<boolean> {
 }
 
 /**
- * Will this idle chat go on by itself? It still runs a command, an agent or a monitor, or it paused at its usage limit.
- * All chats that paused there continue at the same moment.
+ * Is this idle chat not done? It still runs a command, an agent or a monitor, or its turn stopped before the end. Chats
+ * that paused at a usage limit all go on at the same moment, and after a lost login or connection the next would fail too.
  */
 async function goesOn(session: TmuxSessionInfo): Promise<boolean> {
   if (session.background) return true;

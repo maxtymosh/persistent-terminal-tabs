@@ -337,6 +337,9 @@ test('a chat keeps its place while something it started still runs, or while a s
   writeHistory(answered,paused);
   await after(9*60000,host.poll);
   assert.deepEqual(opened(host),[a],'it paused at its usage limit, and all such chats go on at the same moment');
+  writeHistory({type:'assistant',isApiErrorMessage:true,message:{stop_reason:'stop_sequence',content:[]}});
+  await after(9*60000,host.poll);
+  assert.deepEqual(opened(host),[a],'it stopped on an error, and the next would probably fail too');
   writeHistory(running('b1'),ended('b1'),answered);
   helperWrites();
   await after(9*60000,async()=>{const now=new Date(Date.now());fs.utimesSync(path.join(helpers,'subagents','agent-1.jsonl'),now,now);await host.poll()});
