@@ -2,7 +2,7 @@
   "name": "persistent-terminal-tabs",
   "displayName": "Persistent Terminal Tabs",
   "description": "Keep Claude and Codex terminal chats organized in saved groups. Reconnect to live sessions after reopening VS Code with tmux.",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "publisher": "maxtymosh",
   "author": "Max Tymoshyn",
   "license": "MIT",
@@ -462,7 +462,7 @@
         "terminalTabs.autoSuspendHours": {
           "type": "number",
           "default": 12,
-          "description": "Auto-suspend a CLOSED tab's tmux session after it's been idle (no terminal output) for this many hours — frees its RAM while KEEPING the tab (it re-resumes from its transcript on click). A chat that works or waits for you is never touched. Runs at startup and every 30 min. Set 0 to disable. The manual 'Suspend Closed Tabs (Free RAM)' button (🌙) ignores this and suspends every closed session now."
+          "description": "Auto-suspend a CLOSED tab's tmux session after it's been idle (no terminal output) for this many hours — frees its RAM while KEEPING the tab (it re-resumes from its transcript on click). A chat that works, waits for you, still runs a command or a helper agent, has a reminder set or is marked Keep Awake is never touched. Runs at startup and every 30 min. Set 0 to disable. The manual 'Suspend Closed Tabs (Free RAM)' button (🌙) ignores this and suspends every closed session now."
         },
         "terminalTabs.autoSleepMinutes": {
           "type": "number",
@@ -474,7 +474,13 @@
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "Shell command PTT runs once after startup when open tabs have lost their sessions, for example after a restart. Use it to bring chats back your own way. When it ends, PTT reconnects the chats that are running again. Print the ID of each tab that should stay closed, alone on its line, to show it as sleeping. Empty turns this off."
+          "description": "Shell command PTT runs once after startup when open tabs have lost their sessions, for example after a restart. Use it to bring chats back your own way. PTT connects each chat as soon as it is running again, also after the command has ended. Print the ID of each tab that should stay closed, alone on its line, to show it as sleeping. Empty turns this off."
+        },
+        "terminalTabs.continueAtOnce": {
+          "type": "integer",
+          "default": 6,
+          "minimum": 0,
+          "description": "How many chats may work at the same time while Restore and Continue Previous Chats brings back the stopped ones. The others wait and follow by themselves. Lower it on a computer with little memory. 0 starts all of them, five seconds apart."
         },
         "terminalTabs.closeDebounceMs": {
           "type": "number",

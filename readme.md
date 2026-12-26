@@ -20,14 +20,14 @@ Free and open source, under the MIT license. Works with Claude Code, OpenAI Code
 ## Install
 
 1. [Download the latest release](https://github.com/maxtymosh/persistent-terminal-tabs/releases/latest).
-2. Download its `persistent-terminal-tabs-1.7.0.vsix` asset.
+2. Download its `persistent-terminal-tabs-1.8.0.vsix` asset.
 3. In VS Code, open the Command Palette → **Extensions: Install from VSIX** and select that file.
 4. Run **Developer: Reload Window** after saving your work.
 
 Or use the VS Code CLI:
 
 ```sh
-code --install-extension persistent-terminal-tabs-1.7.0.vsix
+code --install-extension persistent-terminal-tabs-1.8.0.vsix
 ```
 
 The release also includes a ZIP with the extension and an [AI installation prompt](install-prompt.md) that you can give to a coding assistant with access to your computer. No source build is required.
@@ -57,7 +57,9 @@ After a restart, a **purple warning triangle** marks a tab that was open when it
 
 Older Codex chats can be stored as compressed history. PTT verifies the original conversation ID directly in the archive on VS Code builds with Node Zstandard support. The archive stays in place. If two profiles contain the same ID, PTT needs its saved profile to choose between them.
 
-To resume work after a crash, choose **Restore and Continue Previous Chats** (play button) instead. Each stopped Claude or Codex conversation with verified history gets a message asking it to check the last request, continue unfinished work, and stop if it needs your approval or has already finished. This can start new model turns and tool calls. PTT spaces out restarts by five seconds. It reports how many continuation requests it launched. Check the conversation for the actual outcome.
+To resume work after a crash, choose **Restore and Continue Previous Chats** (play button) instead. Each Claude or Codex chat with verified history that stopped before its work was done gets a message asking it to check the last request, continue, and stop if it needs your approval or has already finished. This can start new model turns and tool calls. Check the conversations for the actual outcome. Chats that had finished sleep instead, and a click wakes them. A chat with a command, a helper agent or a reminder still active when it stopped counts as unfinished.
+
+At most six chats work at the same time, because every working agent needs memory. The others keep the purple triangle and follow by themselves as these finish. When chats work for long, PTT adds one more every 20 minutes. Click a waiting chat to open it right away, without a message. Change the number in `terminalTabs.continueAtOnce`. If you close or reload the window before every chat had its turn, choose the action again.
 
 Use this action **before** opening the tabs. Live sessions only reconnect, even when idle. Ordinary restore, single clicks and automatic startup send no messages. Codex accepts the standard `resume {id}` template and `resume {id} --no-daemon`. Other templates and providers reopen without a prompt.
 
@@ -67,7 +69,9 @@ With automatic startup enabled and at most eight saved chats by default, PTT can
 
 ### Recover automatically after a restart
 
-Set `terminalTabs.recoveryCommand` to your own shell command, and PTT runs it once after startup when tabs that were open have lost their sessions. Use it to bring chats back your own way, for example unfinished work first. When it ends, PTT reconnects the chats that are running again. To show a tab as sleeping, print its full ID, alone on its line. Tab IDs are in the workspace files under `~/.terminal-tabs/workspaces/`. Other missing tabs keep the purple triangle. The command continues if you close the window. A project cannot set it: VS Code reads this setting only from your user settings.
+Set `terminalTabs.recoveryCommand` to your own shell command, and PTT runs it once after startup when tabs that were open have lost their sessions. Use it to bring chats back your own way, for example unfinished work first. PTT connects each chat as soon as it is running again, also long after the command has ended. To show a tab as sleeping, print its full ID, alone on its line. The gray moon appears right away. Tab IDs are in the workspace files under `~/.terminal-tabs/workspaces/`. Other missing tabs keep the purple triangle. The command continues if you close the window.
+
+In a split group, a chat that comes back later opens in its own terminal tab. **Combine Group into Split View** puts all chats of the group side by side and also wakes the sleeping ones. A project cannot set it: VS Code reads this setting only from your user settings.
 
 ## Let idle chats sleep
 
@@ -87,7 +91,7 @@ Automatic sleep is off until you set the minutes. It needs tmux and has been tes
 
 A reboot ends running processes. Resuming a conversation depends on the agent's saved history and resume support; arbitrary shell programs cannot be restored from a chat transcript.
 
-By default, a closed tmux chat stays running. PTT may suspend a closed, idle, resumable session after 12 hours to free memory. Set `terminalTabs.autoSuspendHours` to `0` to disable that behavior. A chat that works or waits for you is left alone. Manual Suspend also ends the process; Drop removes the saved tab and ends its tmux session.
+By default, a closed tmux chat stays running. PTT may suspend a closed, idle, resumable session after 12 hours to free memory. Set `terminalTabs.autoSuspendHours` to `0` to disable that behavior. PTT leaves a chat alone that works, waits for you, still runs a command or a helper agent, has a reminder set or is marked **Keep Awake**. Manual Suspend also ends the process; Drop removes the saved tab and ends its tmux session.
 
 ## Useful settings
 
@@ -101,6 +105,7 @@ By default, a closed tmux chat stays running. PTT may suspend a closed, idle, re
 | `terminalTabs.autoSuspendHours` | Idle suspension threshold for closed chats; `0` disables it |
 | `terminalTabs.autoSleepMinutes` | Default `0`, off: put open or closed chats to sleep after this many idle minutes |
 | `terminalTabs.recoveryCommand` | Your own command to bring chats back after a restart |
+| `terminalTabs.continueAtOnce` | Default `6`: how many chats may work at once while Restore and Continue brings them back; `0` starts all of them |
 | `terminalTabs.projectSearchRoots` | Additional folders for the project picker |
 | `terminalTabs.autoRecapOnOpen` | Refresh AI recaps when conversations grow |
 

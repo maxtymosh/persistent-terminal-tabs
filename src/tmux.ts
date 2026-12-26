@@ -373,6 +373,8 @@ export interface TmuxSessionInfo {
   working: boolean;
   status: AgentStatus;
   ramMB: number;    // ~RSS of the pane pid's process subtree (0 if unknown)
+  /** The process list could not be read, so nothing is known about what runs in this pane. */
+  unread?: boolean;
   activitySec: number; // epoch seconds of the session's last activity (0 if unknown) — drives idle auto-suspend
 }
 
@@ -412,14 +414,19 @@ export function listSessions(): TmuxSessionInfo[] {
   return sessionSnapshot(raw, processes);
 }
 
-/** Background/UI polling must never wait synchronously for tmux or a full system process listing. */
-export async function listSessionsAsync(report: (message: string) => void = () => {}): Promise<TmuxSessionInfo[]> {
+/**
+ * Background/UI polling must never wait synchronously for tmux or a full system process listing.
+ *
+ * `patient` is for decisions that may take their time, such as sleep. A computer that swaps can need longer than a
+ * status dot should. The process list then comes first, so that what tmux says about the last keypress is fresh.
+ */
+export async function listSessionsAsync(report: (message: string) => void = () => {}, patient = false): Promise<TmuxSessionInfo[]> {
   const tmux = tmuxPath();
   if (!tmux) return [];
   const run = (file: string, args: string[], env = process.env): Promise<{ output: string | null; absent: boolean }> => new Promise(resolve => {
     const started = Date.now();
     // This is asynchronous: tolerate temporary scheduling/I/O pressure without a two-second grey flash.
-    cp.execFile(file, args, { encoding: 'utf8', env, timeout: 8000, maxBuffer: 8 * 1024 * 1024 },
+    cp.execFile(file, args, { encoding: 'utf8', env, timeout: patient ? 45_000 : 8000, maxBuffer: 8 * 1024 * 1024 },
       (error, stdout, stderr) => {
         if (error) report(`probe=${file === 'ps' ? 'ps' : 'tmux'} failed code=${error.code ?? 'unknown'} killed=${!!error.killed} elapsedMs=${Date.now() - started}`);
         resolve({ output: error ? null : stdout, absent: !!error && !error.killed && /no server running|error connecting|failed to connect/i.test(stderr ?? '') });
@@ -427,6 +434,8 @@ export async function listSessionsAsync(report: (message: string) => void = () =
   });
   const format = '#{session_name}|#{session_attached}|#{pane_pid}|#{pane_current_command}|#{session_activity}|#{pane_tty}|#{pane_current_path}|#{pane_title}';
   const env = { ...process.env, LANG: process.env.LANG || 'en_US.UTF-8' };
+  const listProcesses = () => run('ps', ['-axo', 'pid=,ppid=,pgid=,tpgid=,tty=,stat=,rss=,lstart=,comm='], { ...process.env, LC_ALL: 'C', TZ: 'UTC' });
+  const early = patient ? await listProcesses() : undefined;
   let result = await run(tmux, [...socketArgs(), 'list-sessions', '-F', format], env);
   if (result.output === null || result.output.trim() === '') {
     const alternate = await run(tmux, ['-L', SOCKET, 'list-sessions', '-F', format], env);
@@ -437,9 +446,10 @@ export async function listSessionsAsync(report: (message: string) => void = () =
   }
   const raw = result.output;
   if (!raw?.trim()) return [];
-  const ps = await run('ps', ['-axo', 'pid=,ppid=,pgid=,tpgid=,tty=,stat=,rss=,lstart=,comm='],
-    { ...process.env, LC_ALL: 'C', TZ: 'UTC' });
-  return sessionSnapshot(raw, ps.output === null ? new Map() : parseProcessSnapshot(ps.output));
+  const ps = early ?? await listProcesses();
+  return ps.output === null
+    ? sessionSnapshot(raw, new Map()).map(session => ({ ...session, unread: true }))
+    : sessionSnapshot(raw, parseProcessSnapshot(ps.output));
 }
 
 /** Shared ownership/status interpretation keeps async polling identical to explicit synchronous diagnostics. */

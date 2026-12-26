@@ -1,6 +1,5 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import * as readline from 'readline';
 import type { TmuxSessionInfo } from './tmux';
 
 /*
@@ -8,7 +7,10 @@ import type { TmuxSessionInfo } from './tmux';
  * as it was. Every doubt keeps it awake.
  */
 
-/** How long each chat has been verifiably idle. Any other state, a new process or a keypress starts the clock again. */
+/**
+ * How long each chat has been verifiably idle. Any other state, a new process or a keypress starts the clock again. A
+ * reading that failed says nothing about the chat, so it does not: on a busy computer every second one can fail.
+ */
 export class IdleClock {
   private readonly since = new Map<string, { pid: number; at: number }>();
 
@@ -16,6 +18,7 @@ export class IdleClock {
     const live = new Set(sessions.map(s => s.id));
     for (const id of [...this.since.keys()]) if (!live.has(id)) this.since.delete(id);
     for (const s of sessions) {
+      if (s.unread) continue;
       const known = this.since.get(s.id);
       if (s.status?.state !== 'idle' || !s.agentPid) this.since.delete(s.id);
       // Claude reports when it became idle, which also covers a short turn between two polls.
@@ -130,52 +133,90 @@ export function lastWrite(place: string, depth = 5): number {
   } catch { return 0; } // absent, or removed meanwhile
 }
 
-const TIMERS = ['"nextFireAt"', '"CronDelete"', '"ScheduleWakeup"'];
-const WEEK = 7 * 24 * 60 * 60_000; // Claude drops recurring jobs after seven days
+const MONTH = 30 * 24 * 60 * 60_000; // how long a recurring job lasts when Claude did not record it. Older versions kept it for a week
 const LATE = 5 * 60_000; // a job can start a little after its time
+/** What marks the rows about reminders, wake-ups and background tasks. */
+const MARKS = ['"nextFireAt"', '"CronDelete"', '"ScheduleWakeup"', '"backgroundTaskId"', '"async_launched"', '"resumedAgentId"', '"persistent"', '"task_id"', '<task-id>'];
 
-async function mentions(file: string, words: string[]): Promise<boolean> {
-  let tail = Buffer.alloc(0);
-  for await (const chunk of fs.createReadStream(file, { highWaterMark: 1 << 20 }) as AsyncIterable<Buffer>) {
-    const data = Buffer.concat([tail, chunk]);
-    if (words.some(word => data.includes(word))) return true;
-    tail = data.subarray(-32);
-  }
-  return false;
+interface HistoryRow {
+  type?: string;
+  timestamp?: string;
+  message?: { content?: unknown };
+  toolUseResult?: {
+    id?: string; nextFireAt?: number; recurring?: boolean; maxAgeMs?: number;
+    backgroundTaskId?: string; status?: string; agentId?: string; resumedAgentId?: string; taskId?: string; persistent?: boolean; task_id?: string;
+  };
 }
 
-const readTimers = new Map<string, { mtimeMs: number; until: number }>();
+/** The rows that contain a mark, in order. Only these are decoded, because a history can have a hundred megabytes. */
+async function* markedRows(file: string): AsyncGenerator<{ row: HistoryRow; text: string }> {
+  function* pick(data: Buffer): Generator<{ row: HistoryRow; text: string }> {
+    const starts = new Set<number>();
+    for (const mark of MARKS) {
+      for (let at = data.indexOf(mark); at >= 0;) {
+        starts.add(data.lastIndexOf(10, at) + 1);
+        const end = data.indexOf(10, at);
+        at = end < 0 ? -1 : data.indexOf(mark, end);
+      }
+    }
+    for (const start of [...starts].sort((a, b) => a - b)) {
+      const end = data.indexOf(10, start);
+      const text = data.toString('utf8', start, end < 0 ? data.length : end);
+      try { yield { row: JSON.parse(text), text }; } catch { /* the line is still being written */ }
+    }
+  }
+  let rest: Buffer = Buffer.alloc(0);
+  for await (const chunk of fs.createReadStream(file, { highWaterMark: 1 << 20 }) as AsyncIterable<Buffer>) {
+    const data = Buffer.concat([rest, chunk]);
+    const end = data.lastIndexOf(10) + 1;
+    yield* pick(data.subarray(0, end));
+    rest = data.subarray(end);
+  }
+  yield* pick(rest);
+}
+
+export interface OpenWork {
+  /** When the last reminder or wake-up is due, or 0. */
+  until: number;
+  /** Background commands, agents and monitors that have not ended. */
+  tasks: number;
+}
+
+const known = new Map<string, OpenWork & { mtimeMs: number }>();
 
 /**
- * When the last reminder or wake-up of a Claude conversation is due, or 0. Claude keeps them inside its running
- * process, so a sleeping chat would miss them. An idle conversation does not change, so each one is read once.
+ * What a Claude conversation still has to do although its turn has ended. Reminders and background tasks live in its
+ * running process, so a sleeping chat would miss them. An idle conversation does not change, so each one is read once.
  */
-export async function timerUntil(file: string): Promise<number> {
+export async function openWork(file: string): Promise<OpenWork> {
   const { mtimeMs } = await fs.promises.stat(file);
-  const known = readTimers.get(file);
-  if (known?.mtimeMs === mtimeMs) return known.until;
+  const before = known.get(file);
+  if (before?.mtimeMs === mtimeMs) return before;
   const jobs = new Map<string, number>();
-  if (await mentions(file, TIMERS)) {
-    for await (const line of readline.createInterface({ input: fs.createReadStream(file), crlfDelay: Infinity })) {
-      if (!TIMERS.some(word => line.includes(word))) continue;
-      let row: {
-        type?: string; timestamp?: string; message?: { content?: unknown };
-        toolUseResult?: { id?: string; nextFireAt?: number; recurring?: boolean };
-      };
-      try { row = JSON.parse(line); } catch { continue; }
-      const at = Date.parse(row.timestamp ?? '') || mtimeMs;
-      const job = row.toolUseResult;
-      if (job?.id && job.nextFireAt) jobs.set(job.id, (job.recurring ? at + WEEK : job.nextFireAt) + LATE);
-      if (row.type !== 'assistant' || !Array.isArray(row.message?.content)) continue;
-      for (const block of row.message.content as { type?: string; name?: string; input?: Record<string, unknown> }[]) {
+  const tasks = new Set<string>();
+  for await (const { row, text } of markedRows(file)) {
+    const at = Date.parse(row.timestamp ?? '') || mtimeMs;
+    const result = row.toolUseResult;
+    if (result?.id && result.nextFireAt) jobs.set(result.id, (result.recurring ? at + (result.maxAgeMs ?? MONTH) : result.nextFireAt) + LATE);
+    const started = result?.backgroundTaskId ?? result?.resumedAgentId ?? (result?.status === 'async_launched' ? result.agentId : undefined)
+      ?? (result && 'persistent' in result ? result.taskId : undefined);
+    if (started) tasks.add(started);
+    if (result?.task_id) tasks.delete(result.task_id); // stopped by the agent itself
+    if (row.type === 'assistant') {
+      for (const block of Array.isArray(row.message?.content) ? row.message.content as { type?: string; name?: string; input?: Record<string, unknown> }[] : []) {
         if (block?.type !== 'tool_use') continue;
         if (block.name === 'CronDelete') jobs.delete(String(block.input?.id));
         // A new wake-up replaces the previous one.
         if (block.name === 'ScheduleWakeup') jobs.set('wake-up', block.input?.stop ? 0 : at + (Number(block.input?.delaySeconds) || 3600) * 1000 + LATE);
       }
+    } else if (!result) {
+      // A note with a status is the end of the tasks it names. Without one, a monitor only reports an event.
+      for (const note of text.split('<task-notification>').slice(1).map(part => part.split('</task-notification>')[0])) {
+        if (note.includes('<status>')) for (const [, id] of note.matchAll(/<task-id>([^<]+)</g)) tasks.delete(id);
+      }
     }
   }
-  const until = Math.max(0, ...jobs.values());
-  readTimers.set(file, { mtimeMs, until });
-  return until;
+  const work = { mtimeMs, until: Math.max(0, ...jobs.values()), tasks: tasks.size };
+  known.set(file, work);
+  return work;
 }

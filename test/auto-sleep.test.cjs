@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const {IdleClock, claudeTurnFinished, codexTurnFinished, inputIsEmpty, lastWrite, timerUntil} = require('../out/auto-sleep');
+const {IdleClock, claudeTurnFinished, codexTurnFinished, inputIsEmpty, lastWrite, openWork} = require('../out/auto-sleep');
 const {runsCommands} = require('../out/working-status');
 
 const E = '\u001b[';
@@ -25,6 +25,17 @@ test('the idle clock restarts on work, a new process, a keypress and a disappear
   clock.observe([chat()], 64 * MIN);
   clock.observe([], 65 * MIN);
   assert.equal(clock.minutes(chat(), 200 * MIN), -1);
+});
+
+test('a reading that failed neither restarts the idle clock nor counts as proof', () => {
+  const clock = new IdleClock();
+  const unread = chat({agentPid:undefined, status:{state:'unknown'}, unread:true});
+  clock.observe([chat()], 0);
+  for (let at = 1; at < 60; at++) clock.observe([at % 2 ? unread : chat()], at * MIN);
+  assert.equal(clock.minutes(chat(), 60 * MIN), 60, 'every second reading failed');
+  assert.equal(clock.minutes(unread, 60 * MIN), -1, 'the failed reading itself never lets a chat sleep');
+  clock.observe([chat({status:{state:'unknown'}})], 61 * MIN);
+  assert.equal(clock.minutes(chat(), 62 * MIN), -1, 'a reading that worked and found no idle agent does');
 });
 
 test('a turn that starts and ends between two polls still restarts the clock', () => {
@@ -94,26 +105,60 @@ test('a chat with a reminder still to come is not finished', async t => {
   const created = Date.UTC(2026, 11, 24, 17, 29), fires = Date.UTC(2026, 11, 27, 6, 17);
   const row = extra => JSON.stringify({timestamp:new Date(created).toISOString(), ...extra});
   // The shapes Claude Code 2.1.358 writes for CronCreate, CronDelete and ScheduleWakeup.
-  const set = (id, nextFireAt, recurring = false) => row({type:'user', toolUseResult:{id, humanSchedule:'17 1 27 12 *', recurring, durable:false, nextFireAt}});
+  const set = (id, nextFireAt, recurring = false, maxAgeMs) => row({type:'user', toolUseResult:{id, humanSchedule:'17 1 27 12 *', recurring, durable:false, nextFireAt, maxAgeMs}});
   const use = (name, input) => row({type:'assistant', message:{content:[{type:'tool_use', name, input}]}});
   const late = 5 * MIN;
   let written = 1000;
   const until = async (...rows) => {
     fs.writeFileSync(file, ['x'.repeat(1 << 20), ...rows].join('\n'));
     fs.utimesSync(file, ++written, written);
-    return timerUntil(file);
+    return (await openWork(file)).until;
   };
   assert.equal(await until(), 0);
   assert.equal(await until(set('a1', fires)), fires + late);
   assert.equal(await until(set('a1', fires), use('CronDelete', {id:'a1'})), 0);
   assert.equal(await until(set('a1', created + 1000), use('CronDelete', {id:'a1'}), set('b2', fires)), fires + late, 'deleting one reminder does not cancel the next');
-  assert.equal(await until(set('a1', created + 60000, true)), created + 7 * 24 * 60 * MIN + late, 'a recurring job lasts a week');
+  assert.equal(await until(set('a1', created + 60000, true, 9 * 24 * 60 * MIN)), created + 9 * 24 * 60 * MIN + late, 'a recurring job lasts as long as Claude wrote down');
+  assert.equal(await until(set('a1', created + 60000, true)), created + 30 * 24 * 60 * MIN + late, 'and a month when it wrote nothing');
   assert.equal(await until(use('ScheduleWakeup', {delaySeconds:1800})), created + 35 * MIN);
   assert.equal(await until(use('ScheduleWakeup', {delaySeconds:1800}), use('ScheduleWakeup', {stop:true})), 0);
   await until(set('a1', fires));
   fs.writeFileSync(file, 'the same moment, so it is not read again');
   fs.utimesSync(file, written, written);
-  assert.equal(await timerUntil(file), fires + late);
+  assert.equal((await openWork(file)).until, fires + late);
+});
+
+test('a background task is open until a note with a status names it', async t => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ptt-tasks-')), 'chat.jsonl');
+  t.after(() => fs.rmSync(path.dirname(file), {recursive:true, force:true}));
+  let written = 1000;
+  // The filler ends in the middle of the first row's reach, so rows also cross the borders between two reads.
+  const open = async (...rows) => {
+    fs.writeFileSync(file, [JSON.stringify({type:'user', message:{content:'x'.repeat((1 << 20) - 90)}}), ...rows.map(row => JSON.stringify(row))].join('\n') + '\n');
+    fs.utimesSync(file, ++written, written);
+    return (await openWork(file)).tasks;
+  };
+  // The shapes Claude Code 2.1.358 writes.
+  const result = toolUseResult => ({type:'user', toolUseResult, message:{content:[{type:'tool_result', content:'…'}]}});
+  const command = id => result({stdout:'', stderr:'', interrupted:false, isImage:false, noOutputExpected:false, backgroundTaskId:id});
+  const agent = id => result({isAsync:true, status:'async_launched', agentId:id, description:'Review'});
+  const text = (ids, status) => `<task-notification>\n${ids.map(id => `<task-id>${id}</task-id>`).join('\n')}\n${status ? `<status>${status}</status>\n` : ''}<summary>…</summary>\n</task-notification>`;
+  const note = (...args) => ({type:'queue-operation', operation:'enqueue', content:text(...args)});
+  assert.equal(await open(), 0);
+  assert.equal(await open(command('b1'), agent('a1')), 2);
+  assert.equal(await open(command('b1'), agent('a1'), note(['b1'], 'completed')), 1);
+  assert.equal(await open(command('b1'), agent('a1'), note(['b1'], 'failed'), {type:'user', message:{content:text(['a1'], 'completed')}}), 0);
+  assert.equal(await open(command('b1'), command('b2'), {type:'attachment', attachment:{prompt:text(['b1','b2','__orphan_summary__:shell'], 'stopped')}}), 0, 'they ended with an earlier process');
+  const monitor = result({taskId:'m1', timeoutMs:1800000, persistent:false});
+  assert.equal(await open(monitor, note(['m1'])), 1, 'an event is not the end');
+  assert.equal(await open(monitor, note(['m1']), note(['m1'], 'completed')), 0);
+  const stopped = result({message:'Successfully stopped task: a1', task_id:'a1', task_type:'local_agent'});
+  assert.equal(await open(agent('a1'), stopped), 0);
+  assert.equal(await open(agent('a1'), stopped, result({success:true, message:'Resuming agent a1', resumedAgentId:'a1'})), 1, 'the same agent works again');
+  const quote = text(['b1'], 'completed');
+  assert.equal(await open(command('b1'), {type:'assistant', message:{content:[{type:'text', text:quote}]}}, result({stdout:quote, stderr:''})), 1, 'a quoted note ends nothing');
+  fs.appendFileSync(file, '{"type":"queue-operation","content":"<task-notification>\\n<task-id>b1</task-id>');
+  assert.equal((await openWork(file)).tasks, 1, 'a line that is still being written');
 });
 
 test('only a turn that ended properly is finished', t => {

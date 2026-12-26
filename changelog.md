@@ -1,3 +1,12 @@
+## 1.8.0 — 25 Dec, 2026
+
+- **Restore and Continue Previous Chats** lets at most six chats work at the same time. The others follow by themselves as these finish. Change the number in `terminalTabs.continueAtOnce`. Chats that had finished sleep, and a click wakes them. A chat with a command, a helper agent or a reminder still active counts as unfinished.
+- With a recovery command, a chat connects as soon as it is running again, also after the command has ended. Tabs it lists as sleeping show the gray moon right away.
+- Idle chats fall asleep on time when the computer is busy.
+- A chat with a repeating Claude Code reminder stays awake for as long as the reminder lasts, up to 30 days.
+- `terminalTabs.autoSuspendHours` leaves a closed chat running while its command, helper agent or reminder is active, when it is marked Keep Awake, and when PTT cannot read its state.
+- In a new window, status dots and automatic sleep work from the first chat on.
+
 ## 1.7.0 — 24 Dec, 2026
 
 - Idle chats can sleep by themselves to free memory. Set `terminalTabs.autoSleepMinutes`. Click the gray moon to continue the same conversation. Unfinished work, open questions, unsent text, helper agents, background commands and reminders keep a chat awake. Use Keep Awake to exclude a chat, or Put Idle Chats to Sleep Now to skip the wait.
