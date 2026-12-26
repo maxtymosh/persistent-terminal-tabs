@@ -20,14 +20,14 @@ Free and open source, under the MIT license. Works with Claude Code, OpenAI Code
 ## Install
 
 1. [Download the latest release](https://github.com/maxtymosh/persistent-terminal-tabs/releases/latest).
-2. Download its `persistent-terminal-tabs-1.8.0.vsix` asset.
+2. Download its `persistent-terminal-tabs-1.8.1.vsix` asset.
 3. In VS Code, open the Command Palette → **Extensions: Install from VSIX** and select that file.
 4. Run **Developer: Reload Window** after saving your work.
 
 Or use the VS Code CLI:
 
 ```sh
-code --install-extension persistent-terminal-tabs-1.8.0.vsix
+code --install-extension persistent-terminal-tabs-1.8.1.vsix
 ```
 
 The release also includes a ZIP with the extension and an [AI installation prompt](install-prompt.md) that you can give to a coding assistant with access to your computer. No source build is required.
@@ -59,7 +59,7 @@ Older Codex chats can be stored as compressed history. PTT verifies the original
 
 To resume work after a crash, choose **Restore and Continue Previous Chats** (play button) instead. Each Claude or Codex chat with verified history that stopped before its work was done gets a message asking it to check the last request, continue, and stop if it needs your approval or has already finished. This can start new model turns and tool calls. Check the conversations for the actual outcome. Chats that had finished sleep instead, and a click wakes them. A chat with a command, a helper agent or a reminder still active when it stopped counts as unfinished.
 
-At most six chats work at the same time, because every working agent needs memory. The others keep the purple triangle and follow by themselves as these finish. When chats work for long, PTT adds one more every 20 minutes. Click a waiting chat to open it right away, without a message. Change the number in `terminalTabs.continueAtOnce`. If you close or reload the window before every chat had its turn, choose the action again.
+At most six chats work at the same time, because every working agent needs memory. The others keep the purple triangle and follow by themselves as these finish. A chat that pauses at its usage limit keeps its place, because it goes on by itself. When chats work for long, PTT adds one more every 20 minutes. Click a waiting chat to open it right away, without a message. Change the number in `terminalTabs.continueAtOnce`. If you close or reload the window before every chat had its turn, choose the action again.
 
 Use this action **before** opening the tabs. Live sessions only reconnect, even when idle. Ordinary restore, single clicks and automatic startup send no messages. Codex accepts the standard `resume {id}` template and `resume {id} --no-daemon`. Other templates and providers reopen without a prompt.
 
