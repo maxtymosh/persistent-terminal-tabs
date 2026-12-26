@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "task": "public-181",
+  "scope": "Free public GitHub release 1.8.1: repairs from the second independent review",
+  "reviewer": "Claude owning-session review for Max Tymoshyn",
+  "verdict": "Ship",
+  "baseRevision": "acca3980789b56e1f3fb31a7b735b99b0a2fc19f",
+  "sourceSha256": "2e501f34f47b82040c80f29e9de72a73d18065fd96e7d4463ef1fa81e3490d3c",
+  "checks": {
+    "review": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-181-verification.md",
+        "sha256": "5fea7d41ecbd0bfb683de81e5a1d67904ff359affcb0dbdf899cde95fb0cef92"
+      }
+    },
+    "tests": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-181-verification.md",
+        "sha256": "5fea7d41ecbd0bfb683de81e5a1d67904ff359affcb0dbdf899cde95fb0cef92"
+      }
+    },
+    "behavior": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-181-verification.md",
+        "sha256": "5fea7d41ecbd0bfb683de81e5a1d67904ff359affcb0dbdf899cde95fb0cef92"
+      }
+    },
+    "dependencyAudit": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-181-verification.md",
+        "sha256": "5fea7d41ecbd0bfb683de81e5a1d67904ff359affcb0dbdf899cde95fb0cef92"
+      }
+    },
+    "maps": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-181-verification.md",
+        "sha256": "5fea7d41ecbd0bfb683de81e5a1d67904ff359affcb0dbdf899cde95fb0cef92"
+      }
+    },
+    "ownership": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-181-verification.md",
+        "sha256": "5fea7d41ecbd0bfb683de81e5a1d67904ff359affcb0dbdf899cde95fb0cef92"
+      }
+    },
+    "acceptance": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-181-verification.md",
+        "sha256": "5fea7d41ecbd0bfb683de81e5a1d67904ff359affcb0dbdf899cde95fb0cef92"
+      }
+    }
+  },
+  "releaseVerdict": "Ship",
+  "nativeQA": {
+    "status": "pass",
+    "evidence": {
+      "path": "docs/development/public-181-verification.md",
+      "sha256": "5fea7d41ecbd0bfb683de81e5a1d67904ff359affcb0dbdf899cde95fb0cef92"
+    }
+  },
+  "releaseEvidence": {
+    "path": "docs/development/public-181-verification.md",
+    "sha256": "5fea7d41ecbd0bfb683de81e5a1d67904ff359affcb0dbdf899cde95fb0cef92"
+  }
+}

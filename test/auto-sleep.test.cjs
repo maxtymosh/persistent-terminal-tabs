@@ -157,6 +157,10 @@ test('a background task is open until a note with a status names it', async t =>
   assert.equal(await open(agent('a1'), stopped, result({success:true, message:'Resuming agent a1', resumedAgentId:'a1'})), 1, 'the same agent works again');
   const quote = text(['b1'], 'completed');
   assert.equal(await open(command('b1'), {type:'assistant', message:{content:[{type:'text', text:quote}]}}, result({stdout:quote, stderr:''})), 1, 'a quoted note ends nothing');
+  assert.equal(await open(command('b1'), result(`Error: Exit code 1\n${quote}`)), 1, 'nor does the text of a call that failed');
+  assert.equal((await openWork(file)).finished, false);
+  await open(command('b1'), {type:'assistant', message:{stop_reason:'end_turn', content:[]}});
+  assert.equal((await openWork(file)).finished, true);
   fs.appendFileSync(file, '{"type":"queue-operation","content":"<task-notification>\\n<task-id>b1</task-id>');
   assert.equal((await openWork(file)).tasks, 1, 'a line that is still being written');
 });

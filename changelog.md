@@ -1,3 +1,9 @@
+## 1.8.1 — 25 Dec, 2026
+
+- A chat that pauses at its usage limit keeps its place in **Restore and Continue Previous Chats**, because all paused chats go on at the same moment. `terminalTabs.autoSuspendHours` leaves such a chat running too.
+- Automatic sleep goes on for the other chats when PTT cannot read one of them.
+- Waiting chats keep their turn when tmux does not answer for a moment.
+
 ## 1.8.0 — 25 Dec, 2026
 
 - **Restore and Continue Previous Chats** lets at most six chats work at the same time. The others follow by themselves as these finish. Change the number in `terminalTabs.continueAtOnce`. Chats that had finished sleep, and a click wakes them. A chat with a command, a helper agent or a reminder still active counts as unfinished.

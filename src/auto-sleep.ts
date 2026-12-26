@@ -138,14 +138,16 @@ const LATE = 5 * 60_000; // a job can start a little after its time
 /** What marks the rows about reminders, wake-ups and background tasks. */
 const MARKS = ['"nextFireAt"', '"CronDelete"', '"ScheduleWakeup"', '"backgroundTaskId"', '"async_launched"', '"resumedAgentId"', '"persistent"', '"task_id"', '<task-id>'];
 
+interface ToolResult {
+  id?: string; nextFireAt?: number; recurring?: boolean; maxAgeMs?: number;
+  backgroundTaskId?: string; status?: string; agentId?: string; resumedAgentId?: string; taskId?: string; persistent?: boolean; task_id?: string;
+}
 interface HistoryRow {
   type?: string;
   timestamp?: string;
   message?: { content?: unknown };
-  toolUseResult?: {
-    id?: string; nextFireAt?: number; recurring?: boolean; maxAgeMs?: number;
-    backgroundTaskId?: string; status?: string; agentId?: string; resumedAgentId?: string; taskId?: string; persistent?: boolean; task_id?: string;
-  };
+  /** A call that failed is stored as text, and that can quote anything. */
+  toolUseResult?: ToolResult | string;
 }
 
 /** The rows that contain a mark, in order. Only these are decoded, because a history can have a hundred megabytes. */
@@ -180,6 +182,8 @@ export interface OpenWork {
   until: number;
   /** Background commands, agents and monitors that have not ended. */
   tasks: number;
+  /** Has the last turn ended? One that paused at a usage limit goes on by itself at the reset. */
+  finished: boolean;
 }
 
 const known = new Map<string, OpenWork & { mtimeMs: number }>();
@@ -196,10 +200,11 @@ export async function openWork(file: string): Promise<OpenWork> {
   const tasks = new Set<string>();
   for await (const { row, text } of markedRows(file)) {
     const at = Date.parse(row.timestamp ?? '') || mtimeMs;
-    const result = row.toolUseResult;
+    const told = row.toolUseResult;
+    const result = typeof told === 'object' && told ? told : undefined;
     if (result?.id && result.nextFireAt) jobs.set(result.id, (result.recurring ? at + (result.maxAgeMs ?? MONTH) : result.nextFireAt) + LATE);
     const started = result?.backgroundTaskId ?? result?.resumedAgentId ?? (result?.status === 'async_launched' ? result.agentId : undefined)
-      ?? (result && 'persistent' in result ? result.taskId : undefined);
+      ?? (result?.persistent === undefined ? undefined : result.taskId);
     if (started) tasks.add(started);
     if (result?.task_id) tasks.delete(result.task_id); // stopped by the agent itself
     if (row.type === 'assistant') {
@@ -209,14 +214,14 @@ export async function openWork(file: string): Promise<OpenWork> {
         // A new wake-up replaces the previous one.
         if (block.name === 'ScheduleWakeup') jobs.set('wake-up', block.input?.stop ? 0 : at + (Number(block.input?.delaySeconds) || 3600) * 1000 + LATE);
       }
-    } else if (!result) {
+    } else if (told === undefined) {
       // A note with a status is the end of the tasks it names. Without one, a monitor only reports an event.
       for (const note of text.split('<task-notification>').slice(1).map(part => part.split('</task-notification>')[0])) {
         if (note.includes('<status>')) for (const [, id] of note.matchAll(/<task-id>([^<]+)</g)) tasks.delete(id);
       }
     }
   }
-  const work = { mtimeMs, until: Math.max(0, ...jobs.values()), tasks: tasks.size };
+  const work = { mtimeMs, until: Math.max(0, ...jobs.values()), tasks: tasks.size, finished: claudeTurnFinished(file) };
   known.set(file, work);
   return work;
 }

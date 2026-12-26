@@ -864,11 +864,17 @@ async function isDone(id: string, meta: SessionMeta): Promise<boolean> {
   } catch { return false; } // unreadable, so it is asked
 }
 
-/** Does this chat still run a command, an agent or a monitor, although its turn has ended? */
-async function runsTasks(session: TmuxSessionInfo): Promise<boolean> {
+/**
+ * Is this idle chat not done? It still runs a command, an agent or a monitor, or its turn stopped before the end. Chats
+ * that paused at a usage limit all go on at the same moment, and after a lost login or connection the next would fail too.
+ */
+async function goesOn(session: TmuxSessionInfo): Promise<boolean> {
   if (session.background) return true;
   const file = session.claudeSessionId ? transcriptFile(session.claudeSessionId) : undefined;
-  return !!file && (await openWork(file).catch(() => undefined))?.tasks !== 0;
+  if (!file) return false;
+  const work = await openWork(file).catch(() => undefined);
+  return !work || work.tasks > 0 || (session.status.state === 'idle' && !work.finished)
+    || Date.now() - lastWrite(file.replace(/\.jsonl$/, '')) < 2 * 60_000; // helper agents without a record of their start
 }
 
 /** May one more chat start to work? Every chat at work counts, also those the user started. */
@@ -881,9 +887,10 @@ async function roomToContinue(): Promise<boolean> {
   if (now - lastContinued >= 20 * 60_000) return true;
   const busy = new Set([...agentStatuses].filter(([, status]) => status.state === 'working').map(([id]) => id));
   for (const [id, at] of continuedAt) {
+    if (busy.has(id)) continue; // the history of a chat at work changes all the time, so it is not read for this
     const session = sessionSnapshot.find(s => s.id === id);
     if (now - at < STARTING) busy.add(id);
-    else if (session?.status.state === 'unknown' ? now - at < SLOW_START : session && await runsTasks(session)) busy.add(id);
+    else if (session?.status.state === 'unknown' ? now - at < SLOW_START : session && await goesOn(session)) busy.add(id);
   }
   return busy.size < limit;
 }
@@ -903,6 +910,7 @@ async function askWaiting(byHand: boolean): Promise<void> {
   const workspace = store;
   let failed = 0;
   while (!pollFailed && continueQueue.length && await roomToContinue()) {
+    if (pollFailed) break; // meanwhile. Without tmux no chat counts as stopped, and this one would lose its turn
     const id = continueQueue.shift();
     const meta = id && store.meta(id);
     if (!meta || !recoverable(id)) continue; // closed or opened by the user meanwhile
@@ -1725,7 +1733,8 @@ async function sweepIdle(minutes: number): Promise<number> {
   for (const s of await idle()) {
     const id = fullId(s.id);
     const meta = id ? store.meta(id) : undefined;
-    if (id && meta && await maySleep(s, id, meta, minutes)) safe.add(key(s));
+    // One chat that cannot be read stays awake. It must not keep all the others awake.
+    if (id && meta && await maySleep(s, id, meta, minutes).catch(error => { log(`Sleep check of ${s.id} failed: ${String(error)}`); return false; })) safe.add(key(s));
   }
   // Only a chat nobody touched while the others were checked.
   const victims = safe.size ? (await idle()).filter(s => safe.has(key(s))) : [];
@@ -1902,7 +1911,7 @@ async function autoSuspendSweep(): Promise<void> {
   for (const s of await parked()) {
     const file = s.claudeSessionId ? transcriptFile(s.claudeSessionId) : undefined;
     const until = file ? (await openWork(file).catch(() => undefined))?.until ?? Infinity : 0;
-    if (until < Date.now() && !await runsTasks(s)) done.add(s.id);
+    if (until < Date.now() && !await goesOn(s)) done.add(s.id);
   }
   // Reading the histories took a moment. Only what is still parked may stop.
   const victims = done.size ? (await parked()).filter(s => done.has(s.id) && !s.background) : [];
