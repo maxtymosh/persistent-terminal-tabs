@@ -7,6 +7,7 @@ After a restart, unfinished Claude Code and Codex chats continue a few at a time
 **Restore and Continue Previous Chats** in the Sessions toolbar asks the chats that stopped before their work was done to continue. At most six work at the same time. The others keep the purple warning triangle and follow by themselves as these finish.
 
 - Chats that had finished sleep, marked with a gray moon. Click one to wake it.
+- A chat with a command, a helper agent or a reminder still active when it stopped counts as unfinished.
 - When chats work for long, one more starts every 20 minutes.
 - Click a waiting chat to open it right away, without a message.
 - Choose another number in `terminalTabs.continueAtOnce`. `0` starts all of them, five seconds apart.
@@ -24,7 +25,8 @@ If you set your own command in `terminalTabs.recoveryCommand`:
 
 - Idle chats fall asleep on time when the computer is busy.
 - A chat with a repeating Claude Code reminder stays awake for as long as the reminder lasts, up to 30 days.
-- `terminalTabs.autoSuspendHours` leaves a closed chat running when PTT cannot read whether it is working.
+- `terminalTabs.autoSuspendHours` leaves a closed chat running while its command, helper agent or reminder is active, and when PTT cannot read its state. **Keep Awake** now applies to closed chats too.
+- In a new window, status dots and automatic sleep work from the first chat on, without reloading the window.
 
 ## Good to know
 

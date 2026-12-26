@@ -10,7 +10,9 @@ Max on 25 Dec, 2026: "okay let's update all that and release", about the follow-
 Found on the way and included:
 
 - Claude Code restores reminders on resume and keeps recurring ones for 30 days. PTT counted on seven.
-- The 12-hour rule for closed chats could stop one at work when its state could not be read.
+- The 12-hour rule for closed chats could stop one at work when its state could not be read. It also ignored background tasks, reminders and Keep Awake.
+- A stopped chat counted as finished when its turn had ended, although its command or helper agent was still running.
+- A window that started without saved chats had no status checks until it was reloaded.
 
 Accepted when a disposable VS Code shows the behavior with a private tmux server, the public package matches the reviewed source and the desktop runs it without losing a chat. Still open until seen in real use: the first restart of the Mac with this version. `~/.terminal-tabs/diag.log` records `recovery connects` for chats that return late.
 

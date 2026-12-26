@@ -462,7 +462,7 @@
         "terminalTabs.autoSuspendHours": {
           "type": "number",
           "default": 12,
-          "description": "Auto-suspend a CLOSED tab's tmux session after it's been idle (no terminal output) for this many hours — frees its RAM while KEEPING the tab (it re-resumes from its transcript on click). A chat that works or waits for you is never touched. Runs at startup and every 30 min. Set 0 to disable. The manual 'Suspend Closed Tabs (Free RAM)' button (🌙) ignores this and suspends every closed session now."
+          "description": "Auto-suspend a CLOSED tab's tmux session after it's been idle (no terminal output) for this many hours — frees its RAM while KEEPING the tab (it re-resumes from its transcript on click). A chat that works, waits for you, still runs a command or a helper agent, has a reminder set or is marked Keep Awake is never touched. Runs at startup and every 30 min. Set 0 to disable. The manual 'Suspend Closed Tabs (Free RAM)' button (🌙) ignores this and suspends every closed session now."
         },
         "terminalTabs.autoSleepMinutes": {
           "type": "number",

@@ -57,7 +57,7 @@ After a restart, a **purple warning triangle** marks a tab that was open when it
 
 Older Codex chats can be stored as compressed history. PTT verifies the original conversation ID directly in the archive on VS Code builds with Node Zstandard support. The archive stays in place. If two profiles contain the same ID, PTT needs its saved profile to choose between them.
 
-To resume work after a crash, choose **Restore and Continue Previous Chats** (play button) instead. Each Claude or Codex chat with verified history that stopped before its work was done gets a message asking it to check the last request, continue, and stop if it needs your approval or has already finished. This can start new model turns and tool calls. Check the conversations for the actual outcome. Chats that had finished sleep instead, and a click wakes them.
+To resume work after a crash, choose **Restore and Continue Previous Chats** (play button) instead. Each Claude or Codex chat with verified history that stopped before its work was done gets a message asking it to check the last request, continue, and stop if it needs your approval or has already finished. This can start new model turns and tool calls. Check the conversations for the actual outcome. Chats that had finished sleep instead, and a click wakes them. A chat with a command, a helper agent or a reminder still active when it stopped counts as unfinished.
 
 At most six chats work at the same time, because every working agent needs memory. The others keep the purple triangle and follow by themselves as these finish. When chats work for long, PTT adds one more every 20 minutes. Click a waiting chat to open it right away, without a message. Change the number in `terminalTabs.continueAtOnce`. If you close or reload the window before every chat had its turn, choose the action again.
 
@@ -91,7 +91,7 @@ Automatic sleep is off until you set the minutes. It needs tmux and has been tes
 
 A reboot ends running processes. Resuming a conversation depends on the agent's saved history and resume support; arbitrary shell programs cannot be restored from a chat transcript.
 
-By default, a closed tmux chat stays running. PTT may suspend a closed, idle, resumable session after 12 hours to free memory. Set `terminalTabs.autoSuspendHours` to `0` to disable that behavior. A chat that works or waits for you is left alone. Manual Suspend also ends the process; Drop removes the saved tab and ends its tmux session.
+By default, a closed tmux chat stays running. PTT may suspend a closed, idle, resumable session after 12 hours to free memory. Set `terminalTabs.autoSuspendHours` to `0` to disable that behavior. PTT leaves a chat alone that works, waits for you, still runs a command or a helper agent, has a reminder set or is marked **Keep Awake**. Manual Suspend also ends the process; Drop removes the saved tab and ends its tmux session.
 
 ## Useful settings
 
