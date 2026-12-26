@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "task": "public-180",
+  "scope": "Free public GitHub release 1.8.0: many chats come back gently, and what a chat still runs counts",
+  "reviewer": "Claude owning-session review for Max Tymoshyn",
+  "verdict": "Ship",
+  "baseRevision": "620a789029b7fe9d0075bd8230e359b102c90e30",
+  "sourceSha256": "3660fb77d7bc5c1e2b97ec99cdc48f53de4bbd3757f550bc558d1f3b4e3e2152",
+  "checks": {
+    "review": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-180-verification.md",
+        "sha256": "0ac5ea49bede8b00e8354c12e88ba7994b0517abed3b52a0cda4b383d9f78345"
+      }
+    },
+    "tests": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-180-verification.md",
+        "sha256": "0ac5ea49bede8b00e8354c12e88ba7994b0517abed3b52a0cda4b383d9f78345"
+      }
+    },
+    "behavior": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-180-verification.md",
+        "sha256": "0ac5ea49bede8b00e8354c12e88ba7994b0517abed3b52a0cda4b383d9f78345"
+      }
+    },
+    "dependencyAudit": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-180-verification.md",
+        "sha256": "0ac5ea49bede8b00e8354c12e88ba7994b0517abed3b52a0cda4b383d9f78345"
+      }
+    },
+    "maps": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-180-verification.md",
+        "sha256": "0ac5ea49bede8b00e8354c12e88ba7994b0517abed3b52a0cda4b383d9f78345"
+      }
+    },
+    "ownership": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-180-verification.md",
+        "sha256": "0ac5ea49bede8b00e8354c12e88ba7994b0517abed3b52a0cda4b383d9f78345"
+      }
+    },
+    "acceptance": {
+      "status": "pass",
+      "evidence": {
+        "path": "docs/development/public-180-verification.md",
+        "sha256": "0ac5ea49bede8b00e8354c12e88ba7994b0517abed3b52a0cda4b383d9f78345"
+      }
+    }
+  },
+  "releaseVerdict": "Ship",
+  "nativeQA": {
+    "status": "pass",
+    "evidence": {
+      "path": "docs/development/public-180-verification.md",
+      "sha256": "0ac5ea49bede8b00e8354c12e88ba7994b0517abed3b52a0cda4b383d9f78345"
+    }
+  },
+  "releaseEvidence": {
+    "path": "docs/development/public-180-verification.md",
+    "sha256": "0ac5ea49bede8b00e8354c12e88ba7994b0517abed3b52a0cda4b383d9f78345"
+  }
+}
