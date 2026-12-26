@@ -37,3 +37,17 @@ A first run of Restore and Continue failed, because its stand-in never wrote an 
 - A pause at the usage limit was tested with its recorded shape, not with a live account.
 
 Release verdict is Ship after exact revision Quality, guarded integration and release admission. Use the frozen assets and verify all four anonymous downloads, both checksum layers and the tag target.
+
+## Actual public delivery
+
+Published [v1.8.1](https://github.com/maxtymosh/persistent-terminal-tabs/releases/tag/v1.8.1) at 2026-12-26T01:05:35Z on c75b76e3209c74da44dcaa36fce0d23b469add71, the merge of reviewed PR #28. Quality passed for the PR (51874711822) and main (51874863572). A fresh build from the merged revision equals the frozen package in all 31 entries. Published the original frozen bytes. The four uploads were compared with GitHub's digests in a draft before the release became public.
+
+The public tag resolves to the reviewed merge, and the latest link resolves to v1.8.1. Downloaded all four files anonymously and matched each against the frozen asset and GitHub's digest. All outer and inner checksums passed. The nested VSIX equals the direct download.
+
+The same frozen package was installed on Max's desktop with the VS Code command line. All 23 program and media files equal the package. The 27 running chats, 191 saved tabs and 27 open marks were the same before and after. The open window still ran 1.7.0 at that moment. It loads 1.8.1 when its extensions restart or VS Code starts again. No Marketplace publication.
+
+All five native runs passed on the installed files, although not at the first attempt. The computer was overloaded that evening, with a load above 100 and up to 26 seconds just to list the processes. The failed attempts on the same bytes, and what they were:
+
+- Three runs started in that state failed. A new window and a late chat ran out of time. The sleep run counts a chat as idle after three seconds, and one status reading took eleven.
+- One late run missed its assumption that the recovery command, which lasts 18 seconds, was still running when the chat connected. Focus, typed keys and the hidden panel were right in that run too.
+- One sleep run showed a gray dot instead of the moon right after the chat had fallen asleep. This is a small defect that 1.7.0 already had. The stop is sent to tmux without waiting for it, so an overloaded tmux can still list the chat once. The next status poll, eight seconds later by default, shows the moon. Recorded as TASK-039.

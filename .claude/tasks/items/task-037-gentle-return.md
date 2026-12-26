@@ -18,11 +18,11 @@ Accepted when a disposable VS Code shows the behavior with a private tmux server
 
 ## State on 25 Dec, 2026
 
-Public as [1.8.0](https://github.com/maxtymosh/persistent-terminal-tabs/releases/tag/v1.8.0) and installed on Max's desktop. An independent review found ten weak spots, all fixed. [Evidence](../../../docs/development/public-180-verification.md).
+Public as [1.8.0](https://github.com/maxtymosh/persistent-terminal-tabs/releases/tag/v1.8.0) and, with the repairs of a second review, as [1.8.1](https://github.com/maxtymosh/persistent-terminal-tabs/releases/tag/v1.8.1). 1.8.1 is installed on Max's desktop. The two independent reviews found ten and four weak spots, all fixed. [Evidence for 1.8.0](../../../docs/development/public-180-verification.md) and [for 1.8.1](../../../docs/development/public-181-verification.md).
 
 Open until seen in real use:
 
-1. The first restart of the Mac with 1.8.0 loaded. Compare `recovery started`, `recovery connects`, `recovery ended` and the load with the two restarts of the night of 24 Dec.
+1. The first restart of the Mac with 1.8.1 loaded. Compare `recovery started`, `recovery connects`, `recovery ended` and the load with the two restarts of the night of 24 Dec.
 2. The idle hours on a busy day. `asleep after` should follow about an hour after the last use, also while the Mac swaps.
 
-`max-ptt` 1.3.0 and 1.4.0 carry the same two findings: reminders survive a restart, and a chat with running background work is unfinished.
+`max-ptt` 1.3.0 to 1.4.1 carry the same findings: reminders survive a restart, a chat with running background work is unfinished, one unreadable history does not stop the others, and a chat paused at its usage limit keeps its place.

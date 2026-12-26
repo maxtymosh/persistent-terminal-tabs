@@ -2,6 +2,12 @@
 
 Owner: Max Tymoshyn. Explicit user choice: transfer the existing repository to maxtymosh, without creating another public repository.
 
+## 1.8.1 — published 25 Dec, 2026
+
+[Free GitHub release 1.8.1](https://github.com/maxtymosh/persistent-terminal-tabs/releases/tag/v1.8.1) repairs four defects that a second independent review found in 1.8.0 (PR #28). [Inventory and verification](../../docs/development/public-181-verification.md). Published at 2026-12-26T01:05:35Z on c75b76e3209c74da44dcaa36fce0d23b469add71. Verified all four assets anonymously, including the nested installer and both checksum layers.
+
+The public VSIX has SHA-256 e15de339024626b1e90ea8fef0a286cfaa57e9923cd2c13e70d1c4f1d2d06eee. The same file is installed on Max's desktop. The Marketplace still requires publisher access.
+
 ## 1.8.0 — published 25 Dec, 2026
 
 Max asked on 25 Dec to update the follow-ups of 1.7.0 and to release them. [Free GitHub release 1.8.0](https://github.com/maxtymosh/persistent-terminal-tabs/releases/tag/v1.8.0) lets a few chats continue at a time after a restart, connects chats that come back later and counts what a chat still runs in the background (PR #26). [Inventory and verification](../../docs/development/public-180-verification.md). Published at 2026-12-26T00:25:47Z on e51b956a9990682b338e0ead826fee87fa1ca563. Verified all four assets anonymously, including the nested installer and both checksum layers.
