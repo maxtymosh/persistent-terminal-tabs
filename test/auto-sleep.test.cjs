@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const {IdleClock, claudeTurnFinished, codexTurnFinished, inputIsEmpty, lastWrite, timerUntil} = require('../out/auto-sleep');
+const {IdleClock, claudeTurnFinished, codexTurnFinished, inputIsEmpty, lastWrite, openWork} = require('../out/auto-sleep');
 const {runsCommands} = require('../out/working-status');
 
 const E = '\u001b[';
@@ -112,7 +112,7 @@ test('a chat with a reminder still to come is not finished', async t => {
   const until = async (...rows) => {
     fs.writeFileSync(file, ['x'.repeat(1 << 20), ...rows].join('\n'));
     fs.utimesSync(file, ++written, written);
-    return timerUntil(file);
+    return (await openWork(file)).until;
   };
   assert.equal(await until(), 0);
   assert.equal(await until(set('a1', fires)), fires + late);
@@ -125,7 +125,40 @@ test('a chat with a reminder still to come is not finished', async t => {
   await until(set('a1', fires));
   fs.writeFileSync(file, 'the same moment, so it is not read again');
   fs.utimesSync(file, written, written);
-  assert.equal(await timerUntil(file), fires + late);
+  assert.equal((await openWork(file)).until, fires + late);
+});
+
+test('a background task is open until a note with a status names it', async t => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ptt-tasks-')), 'chat.jsonl');
+  t.after(() => fs.rmSync(path.dirname(file), {recursive:true, force:true}));
+  let written = 1000;
+  // The filler ends in the middle of the first row's reach, so rows also cross the borders between two reads.
+  const open = async (...rows) => {
+    fs.writeFileSync(file, [JSON.stringify({type:'user', message:{content:'x'.repeat((1 << 20) - 90)}}), ...rows.map(row => JSON.stringify(row))].join('\n') + '\n');
+    fs.utimesSync(file, ++written, written);
+    return (await openWork(file)).tasks;
+  };
+  // The shapes Claude Code 2.1.358 writes.
+  const result = toolUseResult => ({type:'user', toolUseResult, message:{content:[{type:'tool_result', content:'…'}]}});
+  const command = id => result({stdout:'', stderr:'', interrupted:false, isImage:false, noOutputExpected:false, backgroundTaskId:id});
+  const agent = id => result({isAsync:true, status:'async_launched', agentId:id, description:'Review'});
+  const text = (ids, status) => `<task-notification>\n${ids.map(id => `<task-id>${id}</task-id>`).join('\n')}\n${status ? `<status>${status}</status>\n` : ''}<summary>…</summary>\n</task-notification>`;
+  const note = (...args) => ({type:'queue-operation', operation:'enqueue', content:text(...args)});
+  assert.equal(await open(), 0);
+  assert.equal(await open(command('b1'), agent('a1')), 2);
+  assert.equal(await open(command('b1'), agent('a1'), note(['b1'], 'completed')), 1);
+  assert.equal(await open(command('b1'), agent('a1'), note(['b1'], 'failed'), {type:'user', message:{content:text(['a1'], 'completed')}}), 0);
+  assert.equal(await open(command('b1'), command('b2'), {type:'attachment', attachment:{prompt:text(['b1','b2','__orphan_summary__:shell'], 'stopped')}}), 0, 'they ended with an earlier process');
+  const monitor = result({taskId:'m1', timeoutMs:1800000, persistent:false});
+  assert.equal(await open(monitor, note(['m1'])), 1, 'an event is not the end');
+  assert.equal(await open(monitor, note(['m1']), note(['m1'], 'completed')), 0);
+  const stopped = result({message:'Successfully stopped task: a1', task_id:'a1', task_type:'local_agent'});
+  assert.equal(await open(agent('a1'), stopped), 0);
+  assert.equal(await open(agent('a1'), stopped, result({success:true, message:'Resuming agent a1', resumedAgentId:'a1'})), 1, 'the same agent works again');
+  const quote = text(['b1'], 'completed');
+  assert.equal(await open(command('b1'), {type:'assistant', message:{content:[{type:'text', text:quote}]}}, result({stdout:quote, stderr:''})), 1, 'a quoted note ends nothing');
+  fs.appendFileSync(file, '{"type":"queue-operation","content":"<task-notification>\\n<task-id>b1</task-id>');
+  assert.equal((await openWork(file)).tasks, 1, 'a line that is still being written');
 });
 
 test('only a turn that ended properly is finished', t => {

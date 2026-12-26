@@ -4,7 +4,7 @@ import { isAgentWorking } from './working-status';
 import { dockBesideTerminal, hasExistingPttState, initializeViewLocation } from './view-location';
 import { AgentStatus, UNKNOWN_STATUS } from './agent-status';
 import { cachedCodexThread, configureCodexHistory, matchCodexScreen, refreshCodexThreads } from './codex-history';
-import { IdleClock, claudeTurnFinished, codexTurnFinished, inputIsEmpty, lastWrite, timerUntil } from './auto-sleep';
+import { IdleClock, claudeTurnFinished, codexTurnFinished, inputIsEmpty, lastWrite, openWork } from './auto-sleep';
 import * as vscode from 'vscode';
 import * as cp from 'child_process';
 import { randomUUID } from 'crypto';
@@ -775,9 +775,21 @@ function renderAll(): void {
   log(`⟳ rendered ${store.allIds().length} tab(s) across ${groups} group(s)`);
 }
 
+let restoring = false;
+/**
+ * Ask before a large restore. A dialog, because a notification hides after a few seconds. It can stay open for hours,
+ * and nothing that runs by itself has to wait for the answer.
+ */
+async function agreesTo(action: string, question: string, detail: string): Promise<boolean> {
+  restoring = false;
+  const choice = await vscode.window.showWarningMessage(question, { modal: true, detail }, action);
+  while (restoring) await new Promise<void>(resolve => setTimeout(resolve, 100)); // chats that connect right now
+  restoring = true;
+  return choice === action;
+}
+
 // Restore by saved group order, without disposing or rearranging any existing terminal.
 // This path deliberately avoids Open All and automatic recap generation.
-let restoring = false;
 async function restorePrevious(mode: 'manual' | 'startup' | 'attach' = 'manual', only?: ReadonlySet<string>): Promise<void> {
   const startup = mode !== 'manual'; // quiet: no questions, no focus change
   if (restoring || shuttingDown) return;
@@ -796,10 +808,8 @@ async function restorePrevious(mode: 'manual' | 'startup' | 'attach' = 'manual',
       if (!startup) void vscode.window.showInformationMessage('No previous tabs need restoring in this workspace.');
       return;
     }
-    if (!startup && ids.length > 12) {
-      const choice = await vscode.window.showWarningMessage(`Restore ${ids.length} previous tabs? Starting many chats can use substantial memory.`, 'Restore', 'Cancel');
-      if (choice !== 'Restore') return;
-    }
+    if (!startup && ids.length > 12
+      && !await agreesTo('Restore', `Restore ${ids.length} previous tabs?`, 'Starting many chats can use substantial memory.')) return;
     let failed = 0;
     let reveal = !startup && !vscode.window.activeTerminal;
     for (const id of ids) {
@@ -833,48 +843,74 @@ const continuedAt = new Map<string, number>();
 let lastContinued = 0;
 let continuing: Promise<void> | undefined;
 const STARTING = 90_000;
+/** How long a chat may take until PTT can read what it does. A computer that swaps needs minutes. */
+const SLOW_START = 10 * 60_000;
 
-/** Is this stopped chat done? Then it can sleep instead of being asked. A reminder that was still to come is work. */
+/** Is this stopped chat done? Then it can sleep instead of being asked. What ran beside it or was still to come is work. */
 async function isDone(id: string, meta: SessionMeta): Promise<boolean> {
   const kind = conversationKind(meta);
   const conversation = boundSessionId(meta, kind) ?? id;
   try {
     if (kind === 'claude') {
       const file = transcriptFile(conversation);
-      return !!file && claudeTurnFinished(file) && await timerUntil(file) <= lastWrite(file);
+      if (!file || !claudeTurnFinished(file)) return false;
+      const work = await openWork(file);
+      const stopped = lastWrite(file);
+      // Helper agents write in the folder beside the history, also kinds that leave no record of their start.
+      return !work.tasks && work.until <= stopped && lastWrite(file.replace(/\.jsonl$/, '')) <= stopped;
     }
     const file = kind === 'codex' ? findCodexRollout(conversation, meta.codexHome)?.file : undefined;
     return !!file && codexTurnFinished(file);
   } catch { return false; } // unreadable, so it is asked
 }
 
+/** Does this chat still run a command, an agent or a monitor, although its turn has ended? */
+async function runsTasks(session: TmuxSessionInfo): Promise<boolean> {
+  if (session.background) return true;
+  const file = session.claudeSessionId ? transcriptFile(session.claudeSessionId) : undefined;
+  return !!file && (await openWork(file).catch(() => undefined))?.tasks !== 0;
+}
+
 /** May one more chat start to work? Every chat at work counts, also those the user started. */
-function roomToContinue(): boolean {
+async function roomToContinue(): Promise<boolean> {
   const limit = cfg('continueAtOnce', 6);
   if (limit <= 0) return true;
   if (sessionSnapshot.some(session => session.unread)) return false; // too busy to tell, so certainly no room
   const now = Date.now();
-  const busy = new Set([...agentStatuses].filter(([, status]) => status.state === 'working').map(([id]) => id));
-  for (const [id, at] of continuedAt) if (now - at < STARTING) busy.add(id);
   // One more every 20 minutes, so chats that work for hours do not keep the others waiting for ever.
-  return busy.size < limit + Math.floor((now - lastContinued) / (20 * 60_000));
+  if (now - lastContinued >= 20 * 60_000) return true;
+  const busy = new Set([...agentStatuses].filter(([, status]) => status.state === 'working').map(([id]) => id));
+  for (const [id, at] of continuedAt) {
+    const session = sessionSnapshot.find(s => s.id === id);
+    if (now - at < STARTING) busy.add(id);
+    else if (session?.status.state === 'unknown' ? now - at < SLOW_START : session && await runsTasks(session)) busy.add(id);
+  }
+  return busy.size < limit;
+}
+
+/** The user asked for chats, so one of them should be in view. Leaves a terminal that is in use alone. */
+function showOne(terminal: vscode.Terminal | undefined = liveTerminals.keys().next().value): void {
+  if (!vscode.window.activeTerminal) terminal?.show();
 }
 
 /** Ask the next chats to continue while there is room. Runs after every status poll until nobody waits. */
-function continueNext(): Promise<void> {
-  if (!continuing && !restoring && continueQueue.length) continuing = askWaiting().finally(() => { continuing = undefined; });
+function continueNext(byHand = false): Promise<void> {
+  if (!continuing && !restoring && continueQueue.length) continuing = askWaiting(byHand).finally(() => { continuing = undefined; });
   return continuing ?? Promise.resolve();
 }
 
-async function askWaiting(): Promise<void> {
+async function askWaiting(byHand: boolean): Promise<void> {
   const workspace = store;
   let failed = 0;
-  while (continueQueue.length && !pollFailed && roomToContinue()) {
-    const id = continueQueue.shift()!;
-    const meta = store.meta(id);
+  while (!pollFailed && continueQueue.length && await roomToContinue()) {
+    const id = continueQueue.shift();
+    const meta = id && store.meta(id);
     if (!meta || !recoverable(id)) continue; // closed or opened by the user meanwhile
     const before = asked.size;
-    try { openTerminal(id, meta, true, asked); } catch (error) { failed++; log(`Continue failed for ${id.slice(0, 8)}: ${String(error)}`); }
+    try {
+      const terminal = openTerminal(id, meta, true, asked);
+      if (byHand) showOne(terminal);
+    } catch (error) { failed++; log(`Continue failed for ${id.slice(0, 8)}: ${String(error)}`); }
     if (asked.size > before) continuedAt.set(id.slice(0, 8), lastContinued = Date.now());
     await new Promise<void>(resolve => setTimeout(resolve, 5000)); // agents start one after another
     if (shuttingDown || store !== workspace) { continueQueue = []; return; }
@@ -910,15 +946,14 @@ async function continuePrevious(): Promise<void> {
     for (const id of ids) {
       const meta = store.meta(id);
       if (!meta || sessionAliveCached(id)) continue;
-      if (await isDone(id, meta)) done.push(id); else stopped.push(id);
+      if (!meta.keepAwake && await isDone(id, meta)) done.push(id); else stopped.push(id);
       if (gone()) return;
     }
     const limit = cfg('continueAtOnce', 6);
-    if (stopped.length > 12) {
-      const pace = limit > 0 ? `at most ${limit} work at the same time` : 'all at once';
-      const choice = await vscode.window.showWarningMessage(`Ask ${stopped.length} stopped chats to continue unfinished work, ${pace}? Live chats will only reconnect.`, 'Restore and Continue', 'Cancel');
-      if (choice !== 'Restore and Continue' || gone()) return;
-    }
+    const pace = limit > 0 ? `At most ${limit} work at the same time. The others follow as these finish.` : 'All of them start, five seconds apart.';
+    if (stopped.length > 12
+      && !await agreesTo('Restore and Continue', `Ask ${stopped.length} stopped chats to continue their work?`, `${pace} Live chats only reconnect.`)) return;
+    if (gone()) return;
     asked = new Set(store.allIds().filter(id => isOpen(id) || sessionAliveCached(id)).flatMap(id => {
       const meta = store.meta(id);
       const kind = meta && conversationKind(meta);
@@ -927,18 +962,18 @@ async function continuePrevious(): Promise<void> {
     done = done.filter(recoverable); // the question can stay open for a while
     store.rememberTabs(done, 'sleeping');
     continueQueue = stopped;
-    for (const [id, at] of continuedAt) if (Date.now() - at >= STARTING) continuedAt.delete(id);
     lastContinued = Date.now();
   } finally { restoring = false; }
   const live = asked.size;
   await restorePrevious('attach');
-  await continueNext();
+  showOne();
+  await continueNext(true);
   if (gone()) return;
   const started = asked.size - live;
   const waiting = continueQueue.length;
   void vscode.window.showInformationMessage([
     started ? `PTT asked ${started} chat(s) to continue.` : waiting ? '' : 'No chat was asked to continue.',
-    waiting ? started ? `${waiting} more follow as these finish.` : `${waiting} chat(s) will be asked to continue as soon as there is room.` : '',
+    waiting ? started ? `${waiting} more follow as these finish.` : `${waiting} chat(s) follow as soon as there is room.` : '',
     done.length ? `${done.length} finished chat(s) sleep until you click them.` : '',
   ].filter(Boolean).join(' '));
   tree?.refresh();
@@ -1637,7 +1672,9 @@ async function maySleep(session: TmuxSessionInfo, id: string, meta: SessionMeta,
   if (session.agentCommand === 'claude') {
     const file = session.claudeSessionId && transcriptFile(session.claudeSessionId);
     // Helper agents write in the folder beside the history. The history itself also gets notes while a chat is idle.
-    return !!file && quiet(file.replace(/\.jsonl$/, '')) && claudeTurnFinished(file) && await timerUntil(file) < Date.now();
+    if (!file || !quiet(file.replace(/\.jsonl$/, '')) || !claudeTurnFinished(file)) return false;
+    const work = await openWork(file);
+    return !work.tasks && work.until < Date.now();
   }
   if (session.agentCommand === 'codex') {
     const live = (await probeCodexBindings([session.agentPid!])).get(session.agentPid!);
@@ -1683,7 +1720,7 @@ async function sweepIdle(minutes: number): Promise<number> {
         && idleClock.minutes(s) >= minutes;
     });
   };
-  const key = (s: TmuxSessionInfo): string => `${s.id}:${s.agentPid}:${s.idleSince}:${s.activitySec}`;
+  const key = (s: TmuxSessionInfo): string => `${s.id}:${s.agentPid}:${s.idleSince}:${s.activitySec}:${s.background}`;
   const safe = new Set<string>();
   for (const s of await idle()) {
     const id = fullId(s.id);
@@ -1739,12 +1776,13 @@ function recoveryRunning(lock: string): boolean {
 /** Open tabs without a terminal when the recovery began. Whoever brings a chat back, PTT connects it. */
 const awaited = new Set<string>();
 
-/** Show as sleeping what the recovery command has listed so far. Its last line may still be growing. */
-function markResting(output: string, ended = false): string[] {
-  let printed: string;
-  try { printed = fs.readFileSync(output, 'utf8'); } catch { return []; } // it has not started writing
-  const lines = printed.split('\n').map(line => line.trim());
-  if (!ended) lines.pop();
+/** What the recovery command has printed so far. */
+function printedBy(output: string): string[] {
+  try { return fs.readFileSync(output, 'utf8').split('\n').map(line => line.trim()); } catch { return []; } // nothing yet
+}
+
+/** Show as sleeping what the recovery command has listed. */
+function markResting(lines: string[]): string[] {
   const asleep = lines.filter(id => awaited.has(id) && recoverable(id));
   if (!asleep.length) return [];
   store.rememberTabs(asleep, 'sleeping');
@@ -1787,7 +1825,7 @@ async function recoverLostChats(): Promise<void> {
   let asleep = 0;
   const follow = async (running: () => boolean): Promise<void> => {
     while (running() && !shuttingDown && store === workspace) {
-      asleep += markResting(output).length;
+      asleep += markResting(printedBy(output).slice(0, -1)).length; // its last line may still be growing
       await new Promise<void>(resolve => setTimeout(resolve, 2000));
     }
   };
@@ -1811,8 +1849,9 @@ async function recoverLostChats(): Promise<void> {
     await ended;
     diag(`recovery command exit=${code}`);
   }
+  const printed = printedBy(output); // now, before another window starts a recovery of its own
   if (store !== workspace || !await tmuxAnswers()) return;
-  asleep += markResting(output, true).length;
+  asleep += markResting(printed).length;
   const interrupted = store.allIds().filter(recoverable).length;
   log(`↻ recovery command ended. ${asleep} chat(s) left asleep, ${interrupted} still interrupted`);
   diag(`recovery ended asleep=${asleep} interrupted=${interrupted}`);
@@ -1855,8 +1894,18 @@ async function autoSuspendSweep(): Promise<void> {
   if (!hours || hours <= 0) return;
   // tmux counts keys as activity, not output, so a chat can work unattended for longer than this. One that could not
   // be read may be such a chat.
-  const victims = (await suspendable(Date.now() / 1000 - hours * 3600))
-    .filter(s => !s.unread && canAutoSuspendSession(s) && s.status.state !== 'working' && s.status.state !== 'waiting');
+  const parked = async (): Promise<TmuxSessionInfo[]> => (await suspendable(Date.now() / 1000 - hours * 3600)).filter(s => {
+    const id = store.allIds().find(x => x.slice(0, 8) === s.id);
+    return !s.unread && !(id && store.meta(id)?.keepAwake) && canAutoSuspendSession(s) && s.status.state !== 'working' && s.status.state !== 'waiting';
+  });
+  const done = new Set<string>();
+  for (const s of await parked()) {
+    const file = s.claudeSessionId ? transcriptFile(s.claudeSessionId) : undefined;
+    const until = file ? (await openWork(file).catch(() => undefined))?.until ?? Infinity : 0;
+    if (until < Date.now() && !await runsTasks(s)) done.add(s.id);
+  }
+  // Reading the histories took a moment. Only what is still parked may stop.
+  const victims = done.size ? (await parked()).filter(s => done.has(s.id) && !s.background) : [];
   if (!victims.length) return;
   const ram = victims.reduce((a, s) => a + s.ramMB, 0);
   putToSleep(victims);
@@ -2289,11 +2338,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
   // Preserve the previous set on lazy startup. Apply the configured idle policy to detached sessions
   // (detached, long-idle) at startup + every 30 min, in case suspendOnClose is off or a session lingers cross-window.
-  if (managed && useTmux) {
-    suspendStrayOnStartup();
-    const timer = setInterval(autoSuspendSweep, 30 * 60 * 1000);
+  if (useTmux) {
+    // A window without saved tabs costs nothing and touches nothing. From its first chat on it is watched like any other.
+    const inUse = (): boolean => !shuttingDown && store.allIds().length > 0;
+    const timer = setInterval(() => inUse() ? autoSuspendSweep() : undefined, 30 * 60 * 1000);
     context.subscriptions.push({ dispose: () => clearInterval(timer) });
-    const sleepTimer = setInterval(autoSleep, 60_000);
+    const sleepTimer = setInterval(() => inUse() ? autoSleep() : undefined, 60_000);
     context.subscriptions.push({ dispose: () => clearInterval(sleepTimer) });
     // Keep the dots honest for changes we don't drive (a session dying on its own, another window attaching, and
     // — the 🔵 working dot — an agent starting or finishing a turn): re-poll on the `workingPollSeconds` cadence
@@ -2301,7 +2351,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     // also reports a change when only the working set moved.
     let historyPolling = false;
     const dotTimer = setInterval(async () => {
-      if (shuttingDown) return;
+      if (!inUse()) return;
       if (await pollAlive() && !shuttingDown) tree?.refresh();
       if (shuttingDown) return;
       void reconnectReturned();
@@ -2316,6 +2366,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       } finally { historyPolling = false; }
     }, Math.min(60, Math.max(3, cfg('workingPollSeconds', 8))) * 1000);
     context.subscriptions.push({ dispose: () => clearInterval(dotTimer) });
+  }
+  if (managed && useTmux) {
+    suspendStrayOnStartup();
     // STARTUP CATCH-UP. The activate-time tmux query can come back EMPTY (the server isn't reachable from the
     // just-launched extension host yet), which renders every live session ⚪ instead of 🟡 and makes the idle
     // sweep a no-op. So re-poll a few times over the first few seconds — the dots self-correct the moment the

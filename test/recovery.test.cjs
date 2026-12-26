@@ -52,7 +52,8 @@ async function start({live = [], adopted, auto = false, fail = false, closeToDro
     window:{terminals,createOutputChannel:()=>({appendLine(){},show(){}}),createStatusBarItem:()=>({show(){}}),
       createTreeView:(_,options)=>{tree=options.treeDataProvider;return{selection:[],onDidChangeSelection:()=>hook}},
       registerFileDecorationProvider:()=>hook,onDidOpenTerminal:()=>hook,onDidCloseTerminal:fn=>{close=fn;return hook},
-      showInformationMessage(text){control.infos.push(text)},showWarningMessage:async msg=>{warnings.push(msg);return control.answer},
+      showInformationMessage(text){control.infos.push(text)},showWarningMessage:async(msg,options)=>{
+        warnings.push([msg,options?.detail].filter(Boolean).join(' '));control.modal=!!options?.modal;await control.asked?.();return control.answer},
       createTerminal(opts){
         const [action,id] = opts.shellArgs;
         if(control.failTab===id)throw Error('terminal unavailable');
@@ -65,6 +66,7 @@ async function start({live = [], adopted, auto = false, fail = false, closeToDro
     tmuxAvailable:()=>true, applyTmuxConf(){}, tmuxDiag:()=>'', killSession:id=>killed.push(id),
     listSessionsAsync:async(_,patient)=>{
       if(patient)control.patient=(control.patient??0)+1;
+      control.readings=(control.readings??0)+1;
       if(control.fail) throw Error('timeout');
       const reading = live.map(chat=>typeof chat==='string'?chat:{...chat});
       if(control.duringReading){await null;control.duringReading()} // once the reading is under way
@@ -87,6 +89,7 @@ async function start({live = [], adopted, auto = false, fail = false, closeToDro
     if(name==='vscode')return vscode;
     if(name==='./tmux')return tmux;
     if(name==='./sessions')return {transcriptCwds:()=>new Map(),transcriptCwd:()=>home,transcriptFile:id=>control.files[id]};
+    if(name==='./auto-sleep'){const real=load.call(this,name,...args);return {...real,openWork:file=>control.reading=real.openWork(file)}}
     if(name==='./codex-profile')return {...load.call(this,name,...args),probeCodexBindings:async()=>control.bindings};
     if(name==='./codex-history')return {configureCodexHistory(){},refreshCodexThreads:async()=>{},matchCodexScreen(){},cachedCodexThread(){}};
     return load.call(this,name,...args);
@@ -98,7 +101,11 @@ async function start({live = [], adopted, auto = false, fail = false, closeToDro
     tip:id=>tree.getTreeItem(row(id)).tooltip,
     icon:id=>tree.getTreeItem(row(id)).iconPath,
     call:(name,id)=>handlers.get('terminalTabs.'+name)(row(id)),
-    poll:async()=>{await control.timers['every 8000']();await new Promise(setImmediate)},
+    // One status poll, with everything it starts: reading a history takes longer than one turn of the event loop.
+    poll:async()=>{
+      await control.timers['every 8000']();
+      for(let quiet=0;quiet<2;quiet++){const reading=control.reading;control.reading=undefined;if(reading)quiet=-1;await reading;await new Promise(setImmediate)}
+    },
     exit:(id,reason)=>{const t=terminals.find(x=>x.id===id);t.dispose();t.exitStatus={reason,code:1};close(t)}};
 }
 
@@ -168,6 +175,7 @@ test('large restore confirms only the pending set, respects cancellation and sto
   host.control.answer='Cancel';
   await host.call('restorePrevious');
   assert.match(host.warnings[0],/25/);
+  assert.equal(host.control.modal,true,'a notification would hide and leave everything waiting');
   assert.equal(host.terminals.length,0);
   host.control.answer='Restore';
   global.setTimeout=(fn,ms)=>{if(ms===100){host.ext.deactivate();queueMicrotask(fn)}return 1};
@@ -231,7 +239,8 @@ test('large continuation requires its own choice and checks for shutdown between
   const host=await start();
   await host.call('restoreAndContinue');
   assert.equal(host.terminals.length,0);
-  assert.match(host.warnings[0],/^Ask 25 stopped chats to continue unfinished work, at most 6 work at the same time\?/);
+  assert.match(host.warnings[0],/^Ask 25 stopped chats to continue their work\? At most 6 work at the same time\./);
+  assert.equal(host.control.modal,true);
   host.control.answer='Restore and Continue';
   global.setTimeout=(fn,ms)=>{if(ms===5000)host.ext.deactivate();queueMicrotask(fn);return 1};
   await host.call('restoreAndContinue');
@@ -241,9 +250,20 @@ test('large continuation requires its own choice and checks for shutdown between
 const HOUR = 3600000;
 const history = path.join(home,'chat.jsonl');
 const answered = {type:'assistant',message:{stop_reason:'end_turn',content:[]}};
+const running = id => ({type:'user',toolUseResult:{backgroundTaskId:id}});
+const ended = id => ({type:'queue-operation',content:`<task-notification>\n<task-id>${id}</task-id>\n<status>completed</status>`});
+let writes = 0;
 function writeHistory(...rows) {
+  const at = new Date(Date.now()-2*HOUR-1000*++writes); // never the same moment twice
   fs.writeFileSync(history,rows.map(row=>JSON.stringify(row)).join('\n'));
-  fs.utimesSync(history,new Date(Date.now()-2*HOUR),new Date(Date.now()-2*HOUR));
+  fs.utimesSync(history,at,at);
+}
+const helpers = history.replace('.jsonl','');
+function helperWrites() { fs.mkdirSync(path.join(helpers,'subagents'),{recursive:true}); fs.writeFileSync(path.join(helpers,'subagents','agent-1.jsonl'),'{}'); }
+// VS Code outlives the recovery command. The test process needs a reason to do the same.
+async function recover(host) {
+  const alive=interval(()=>{},1000);
+  try { await host.control.timers[6500](); } finally { clearInterval(alive); }
 }
 const opened = host => host.terminals.map(t=>t.id);
 const prompted = host => host.control.launches.filter(l=>l.spec.recoveryPrompt).map(l=>l.id);
@@ -261,6 +281,8 @@ test('a few chats continue at a time and the others follow as these finish',asyn
   await host.call('restoreAndContinue');
   assert.deepEqual(opened(host),[a,b]);
   assert.match(host.control.infos.at(-1),/^PTT asked 2 chat\(s\) to continue\. 6 more follow/);
+  assert.equal(host.control.focus,a,'one of them comes into view');
+  host.vscode.window.activeTerminal=undefined;
   assert.match(String(host.tip(c).value),/waits for its turn/);
   assert.equal(host.icon(c).color.id,'charts.purple');
   live.push({id:a,status:{state:'idle'}},{id:b,status:{state:'idle'}});
@@ -269,6 +291,7 @@ test('a few chats continue at a time and the others follow as these finish',asyn
   live[0].status={state:'working'};
   await after(2*60000,host.poll);
   assert.deepEqual(opened(host),[a,b,c],'one is done, so one follows');
+  assert.equal(host.control.focus,a,'chats that follow by themselves do not come into view');
   live[1].status={state:'working'};
   await after(4*60000,host.poll);
   assert.deepEqual(opened(host),[a,b,c],'whoever works counts, also in chats the user started');
@@ -280,7 +303,7 @@ test('a few chats continue at a time and the others follow as these finish',asyn
   await after(4*60000,host.poll);
   assert.deepEqual(opened(host),[a,b,c,d],'nothing starts when the computer is too busy to look');
   await after(4*60000,()=>host.call('restoreAndContinue'));
-  assert.equal(host.control.infos.at(-1),'3 chat(s) will be asked to continue as soon as there is room.');
+  assert.equal(host.control.infos.at(-1),'3 chat(s) follow as soon as there is room.');
   live.pop();
   await after(4*60000,host.poll);
   assert.deepEqual(prompted(host),[a,b,c,f,g]);
@@ -294,12 +317,84 @@ test('a few chats continue at a time and the others follow as these finish',asyn
   assert.equal(host.control.launches.find(l=>l.id===d).spec.recoveryPrompt,undefined,'a click opens a waiting chat without a message');
 });
 
+test('a chat keeps its place while something it started still runs, or while a slow computer starts it',async()=>{
+  seed(5,[a,b,c,d]);
+  const chat={id:a,status:{state:'unknown'}}, live=[chat], host=await start({settings:{continueAtOnce:1}});
+  await host.call('restoreAndContinue');
+  host.live.push(...live);
+  await after(9*60000,host.poll);
+  assert.deepEqual(opened(host),[a],'PTT cannot read yet what it does');
+  Object.assign(chat,{status:{state:'idle'},background:true});
+  host.live.splice(0,1,chat);
+  await after(9*60000,host.poll);
+  assert.deepEqual(opened(host),[a],'its command runs');
+  Object.assign(chat,{background:false,claudeSessionId:a});
+  host.control.files[a]=history;
+  writeHistory(running('b1'),answered);
+  await after(9*60000,host.poll);
+  assert.deepEqual(opened(host),[a],'its agent works');
+  writeHistory(running('b1'),ended('b1'),answered);
+  await after(9*60000,host.poll);
+  assert.deepEqual(opened(host),[a,b]);
+  host.live.push({id:b,status:{state:'unknown'}});
+  await after(18*60000,host.poll);
+  assert.deepEqual(opened(host),[a,b]);
+  await after(20*60000,host.poll);
+  assert.deepEqual(opened(host),[a,b,c],'a state that never shows does not hold the place for ever');
+});
+
+test('an open question holds up neither the waiting chats nor late ones',async()=>{
+  seed(20,ids.slice(0,18));
+  const host=await start({settings:{continueAtOnce:1,recoveryCommand:'true'}});
+  await recover(host);
+  host.control.answer='Restore and Continue';
+  await host.call('restoreAndContinue');
+  assert.deepEqual(prompted(host),[a]);
+  let answer;
+  for(const command of ['restoreAndContinue','restorePrevious']){
+    const before=host.terminals.length, late=ids[command==='restorePrevious'?16:17];
+    host.control.asked=()=>new Promise(resolve=>{answer=resolve});
+    const asking=host.call(command);
+    while(!answer)await new Promise(setImmediate);
+    host.live.push({id:late,status:{state:'idle'}});
+    await after((command==='restorePrevious'?40:20)*60000,host.poll);
+    assert.deepEqual(host.terminals.slice(before).map(t=>[t.action,t.id]).sort(),[['attach',late],['cold',command==='restorePrevious'?c:b]].sort());
+    host.control.asked=undefined;
+    host.control.answer='Cancel';
+    answer();
+    answer=undefined;
+    await asking;
+    assert.equal(host.terminals.length,before+2,'no means no');
+  }
+});
+
+test('one more chat follows every 20 minutes while the others work for hours',async()=>{
+  seed(8,ids.slice(0,8));
+  const host=await start({settings:{continueAtOnce:2}});
+  await host.call('restoreAndContinue');
+  for(const [minute,chats] of [[19,2],[21,3],[40,3],[42,5],[63,6],[84,7]]){
+    host.live.splice(0,host.live.length,...opened(host).map(id=>({id,status:{state:'working'}})));
+    if(minute===42)await host.call('openTab',d); // the user does not wait for this one
+    await after(minute*60000,host.poll);
+    assert.equal(opened(host).length,chats,`after ${minute} minutes`);
+  }
+  assert.deepEqual(prompted(host),[a,b,c,e,f,ids[6]],'the chat that was opened by hand gets no message and takes no turn');
+});
+
 test('finished chats sleep instead of being asked, but a reminder that was still to come is work',async()=>{
   const reminder={type:'user',timestamp:new Date(Date.now()-3*HOUR).toISOString(),toolUseResult:{id:'a1',nextFireAt:Date.now()-HOUR}};
-  for(const [rows,asleepNow] of [[[answered],[b]],[[reminder,answered],[]],[[{type:'user',message:{content:'go on'}}],[]]]){
+  // An agent that wrote after the last answer, without a record of its start.
+  const beside=()=>{const at=new Date(Date.now()-HOUR);helperWrites();for(const file of [path.join(helpers,'subagents','agent-1.jsonl')])fs.utimesSync(file,at,at)};
+  const cases=[[[answered],[b]],[[answered],[],{},beside],[[running('b1'),ended('b1'),answered],[b]],[[running('b1'),answered],[]],[[reminder,answered],[]],[[{type:'user',message:{content:'go on'}}],[]],[[answered],[],{keepAwake:true}]];
+  for(const [rows,asleepNow,extra,prepare] of cases){
     seed(4,[a,b,c]);
+    const state=read();
+    Object.assign(state.meta(b),extra);
+    state.save();
     const host=await start({live:[c]});
     writeHistory(...rows);
+    fs.rmSync(helpers,{recursive:true,force:true});
+    prepare?.();
     host.control.files[b]=history;
     await host.call('restoreAndContinue');
     assert.deepEqual(read().allIds().filter(id=>read().meta(id).sleeping),asleepNow);
@@ -307,6 +402,27 @@ test('finished chats sleep instead of being asked, but a reminder that was still
     assert.deepEqual(host.terminals.map(t=>t.action),asleepNow.length?['attach','cold']:['attach','cold','cold']);
     assert.equal(/1 finished chat/.test(host.control.infos.at(-1)),!!asleepNow.length);
   }
+});
+
+test('a finished Codex chat sleeps too, and one that is opened during the question stays open',async()=>{
+  const thread='cccccccc-1234-4234-8234-123456789abc', profile=path.join(home,'codex'), dir=path.join(profile,'sessions','2026','12','25');
+  fs.mkdirSync(dir,{recursive:true});
+  const rows=[{type:'session_meta',payload:{id:thread}},{type:'event_msg',payload:{type:'task_started'}},{type:'event_msg',payload:{type:'task_complete'}}];
+  fs.writeFileSync(path.join(dir,`rollout-2026-12-25T10-00-00-${thread}.jsonl`),rows.map(row=>JSON.stringify(row)).join('\n'));
+  seed(16,ids.slice(0,15));
+  const state=read();
+  Object.assign(state.meta(a),{agent:'codex',codexSessionId:thread,codexHome:profile});
+  state.save();
+  const host=await start({settings:{continueAtOnce:1}});
+  writeHistory(answered);
+  host.control.files[b]=history;
+  host.control.answer='Restore and Continue';
+  host.control.asked=()=>host.call('openTab',b);
+  await host.call('restoreAndContinue');
+  assert.match(host.warnings[0],/^Ask 13 /);
+  assert.deepEqual(read().allIds().filter(id=>read().meta(id).sleeping),[a]);
+  assert.equal(read().wasOpen(b),true);
+  assert.deepEqual(prompted(host),[c]);
 });
 
 test('no limit starts every stopped chat, and one that cannot open stays for a retry',async()=>{
@@ -400,8 +516,6 @@ test('bulk suspension remembers only eligible detached tabs',async()=>{
 /* Automatic sleep */
 
 const idleClaude = (id, extra={}) => ({id, agentCommand:'claude', agentPid:Number(id.slice(0,8))+100, claudeSessionId:id, idleSince:Date.now()-2*HOUR, background:false, ramMB:500, ...extra});
-const helpers = history.replace('.jsonl','');
-function helperWrites() { fs.mkdirSync(path.join(helpers,'subagents'),{recursive:true}); fs.writeFileSync(path.join(helpers,'subagents','agent-1.jsonl'),'{}'); }
 async function sleepHost(live, settings={autoSleepMinutes:60}, options={}) {
   writeHistory(answered);
   fs.rmSync(helpers,{recursive:true,force:true});
@@ -454,6 +568,7 @@ test('every doubt keeps a chat awake',async()=>{
     'unsent text':host=>{host.control.screens[a]='❯\u00a0can we do\n────'},
     'history missing':host=>{host.control.files={}},
     'its helper agents still write':()=>helperWrites(),
+    'an agent it started has not ended':()=>writeHistory(running('b1'),answered),
     'a reminder is set':()=>writeHistory({type:'user',toolUseResult:{id:'a1',nextFireAt:Date.now()+HOUR}},answered),
     'stopped at its usage limit':()=>writeHistory(answered,{...answered,isApiErrorMessage:true}),
     'paused at its usage limit':()=>writeHistory({type:'user',isMeta:true,message:{content:'[Usage limit reached; a short grace allowance remains'}},answered),
@@ -486,6 +601,14 @@ test('a chat that starts working while others are checked is left alone',async()
   const host=await sleepHost(chats);
   const files=host.control.files;
   host.control.files=new Proxy(files,{get(target,id){if(id===b)chats[0].status={state:'working'};return target[id]}});
+  await host.sweep();
+  assert.deepEqual(host.killed,[b.slice(0,8)]);
+});
+
+test('a chat that starts a command while others are checked is left alone',async()=>{
+  seed(2,[a,b]);
+  const chats=[idleClaude(a),idleClaude(b)], host=await sleepHost(chats);
+  host.control.screens=new Proxy({},{get(_,id){if(id===b)chats[0].background=true}});
   await host.sweep();
   assert.deepEqual(host.killed,[b.slice(0,8)]);
 });
@@ -547,6 +670,20 @@ test('the 12-hour rule for closed chats leaves working and waiting ones alone',a
     await host.control.timers['every 1800000']();
     assert.equal(host.killed.length,ends,state+(extra?', because it could not be read':''));
   }
+  const later={type:'user',timestamp:new Date().toISOString(),toolUseResult:{id:'r1',recurring:true,nextFireAt:Date.now()+HOUR}};
+  for(const [why,prepare] of Object.entries({
+    'a command runs':(_,chat)=>{chat.background=true},
+    'an agent works':()=>writeHistory(running('b1'),answered),
+    'a reminder is to come':()=>writeHistory(later,answered),
+    'Keep Awake':host=>host.call('toggleKeepAwake',a),
+    'used during the check':(host,chat)=>{host.control.files=new Proxy({},{get(){chat.activitySec=Date.now()/1000;return history}})},
+  })){
+    seed(2,[a]);
+    const chat=idleClaude(a,{activitySec:Date.now()/1000-13*3600}), host=await sleepHost([chat],{autoSuspendHours:12});
+    await prepare(host,chat);
+    await host.control.timers['every 1800000']();
+    assert.deepEqual(host.killed,[],why);
+  }
 });
 
 test('split panes beside the selected chat stay while the window is in use',async()=>{
@@ -600,12 +737,6 @@ test('idle chats can be put to sleep now, and Keep Awake is remembered',async()=
 });
 
 /* Automatic recovery */
-
-// VS Code outlives the recovery command. The test process needs a reason to do the same.
-async function recover(host) {
-  const alive=interval(()=>{},1000);
-  try { await host.control.timers[6500](); } finally { clearInterval(alive); }
-}
 
 test('after a restart the recovery command runs once, chats it started reconnect and the ones it lists sleep',async()=>{
   seed(5,[a,b,c,d]);
@@ -699,6 +830,7 @@ test('the marks are not lost when tmux is too busy to answer as the command ends
   fs.writeFileSync(go,'');
   while(!host.control.timers[15000])await new Promise(r=>later(r,5));
   assert.deepEqual(asleep(),[]);
+  fs.rmSync(path.join(home,'.terminal-tabs','recovery.out')); // another window starts a recovery of its own
   host.control.fail=false;
   host.control.timers[15000]();
   await wait;
@@ -731,6 +863,19 @@ test('a chat that comes back after the command has ended connects by itself, and
   const plain=await start({live:[a]});
   await plain.poll();
   assert.equal(plain.terminals.length,0);
+});
+
+test('a window that starts without saved chats is watched from its first one on',async()=>{
+  seed(0,[]);
+  const host=await start({settings:{autoSleepMinutes:60}});
+  const before=host.control.readings??0;
+  await host.poll();
+  await host.control.timers['every 60000']();
+  await host.control.timers['every 1800000']();
+  assert.equal(host.control.readings??0,before,'no saved chats, nothing to read');
+  await host.call('newChat');
+  await host.poll();
+  assert.ok(host.control.readings>before);
 });
 
 test('a recovery command that fails leaves every chat marked as interrupted',async()=>{

@@ -37,7 +37,7 @@ test('async snapshot yields while slow child probes run and preserves native wor
   title='⠋ Work | host';gone=true;
   assert.equal((await listSessionsAsync())[0].working,false,'exit rejects retained busy title');
   gone=false;psFailed=true;
-  const failed=await listSessionsAsync();assert.equal(failed[0].working,false);assert.equal(failed[0].status.state,'unknown');
+  const failed=await listSessionsAsync();assert.equal(failed[0].unread,true);assert.equal(failed[0].working,false);assert.equal(failed[0].status.state,'unknown');
 });
 
 test('a patient reading waits longer, takes the process list first and says when it could not be read', {skip:!tmuxAvailable()},async t=>{
