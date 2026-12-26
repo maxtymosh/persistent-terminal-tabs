@@ -39,3 +39,11 @@ Evidence lives in the common Git directory under norml/qa/public-180 and norml/q
 - Linux, Windows with WSL, live model turns and sign-ins were not tested for this release.
 
 Release verdict is Ship after exact revision Quality, guarded integration and release admission. Use the frozen assets and verify all four anonymous downloads, both checksum layers and the tag target.
+
+## Actual public delivery
+
+Published [v1.8.0](https://github.com/maxtymosh/persistent-terminal-tabs/releases/tag/v1.8.0) at 2026-12-26T00:25:47Z on e51b956a9990682b338e0ead826fee87fa1ca563, the merge of reviewed PR #26. Quality passed for the PR (51870206059) and main (51870390713). A fresh build from the merged revision equals the frozen package in all 31 entries. Published the original frozen bytes. The four uploads were compared with GitHub's digests in a draft before the release became public.
+
+The public tag resolves to the reviewed merge, and the latest link resolves to v1.8.0. Downloaded all four files anonymously and matched each against the frozen asset and GitHub's digest. All outer and inner checksums passed. The nested VSIX equals the direct download.
+
+The same frozen package was installed on Max's desktop with the VS Code command line. All 23 program and media files equal the package. The 27 running chats, 191 saved tabs and 27 open marks were the same before and after. The five native runs were repeated on the installed files and passed. The open window still ran 1.7.0 at that moment. It loads 1.8.0 when its extensions restart or VS Code starts again. No Marketplace publication.

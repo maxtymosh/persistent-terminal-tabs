@@ -1,59 +1,59 @@
 {
   "schema": 1,
   "task": "public-180",
-  "scope": "Free public GitHub release 1.8.0: many chats come back gently, and what a chat still runs counts",
+  "scope": "Delivery record of the free public GitHub release 1.8.0",
   "reviewer": "Claude owning-session review for Max Tymoshyn",
   "verdict": "Ship",
-  "baseRevision": "620a789029b7fe9d0075bd8230e359b102c90e30",
-  "sourceSha256": "3660fb77d7bc5c1e2b97ec99cdc48f53de4bbd3757f550bc558d1f3b4e3e2152",
+  "baseRevision": "e51b956a9990682b338e0ead826fee87fa1ca563",
+  "sourceSha256": "61775f93244d81e380d65a16fef8e11ce2641c9f99d51a6c617e838219ebc285",
   "checks": {
     "review": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-180-verification.md",
-        "sha256": "0ac5ea49bede8b00e8354c12e88ba7994b0517abed3b52a0cda4b383d9f78345"
+        "sha256": "ca35743024c9d0d196fb41a9aa7e62189137e7f4ed69ad011e05b983c3b50add"
       }
     },
     "tests": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-180-verification.md",
-        "sha256": "0ac5ea49bede8b00e8354c12e88ba7994b0517abed3b52a0cda4b383d9f78345"
+        "sha256": "ca35743024c9d0d196fb41a9aa7e62189137e7f4ed69ad011e05b983c3b50add"
       }
     },
     "behavior": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-180-verification.md",
-        "sha256": "0ac5ea49bede8b00e8354c12e88ba7994b0517abed3b52a0cda4b383d9f78345"
+        "sha256": "ca35743024c9d0d196fb41a9aa7e62189137e7f4ed69ad011e05b983c3b50add"
       }
     },
     "dependencyAudit": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-180-verification.md",
-        "sha256": "0ac5ea49bede8b00e8354c12e88ba7994b0517abed3b52a0cda4b383d9f78345"
+        "sha256": "ca35743024c9d0d196fb41a9aa7e62189137e7f4ed69ad011e05b983c3b50add"
       }
     },
     "maps": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-180-verification.md",
-        "sha256": "0ac5ea49bede8b00e8354c12e88ba7994b0517abed3b52a0cda4b383d9f78345"
+        "sha256": "ca35743024c9d0d196fb41a9aa7e62189137e7f4ed69ad011e05b983c3b50add"
       }
     },
     "ownership": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-180-verification.md",
-        "sha256": "0ac5ea49bede8b00e8354c12e88ba7994b0517abed3b52a0cda4b383d9f78345"
+        "sha256": "ca35743024c9d0d196fb41a9aa7e62189137e7f4ed69ad011e05b983c3b50add"
       }
     },
     "acceptance": {
       "status": "pass",
       "evidence": {
         "path": "docs/development/public-180-verification.md",
-        "sha256": "0ac5ea49bede8b00e8354c12e88ba7994b0517abed3b52a0cda4b383d9f78345"
+        "sha256": "ca35743024c9d0d196fb41a9aa7e62189137e7f4ed69ad011e05b983c3b50add"
       }
     }
   },
@@ -62,11 +62,11 @@
     "status": "pass",
     "evidence": {
       "path": "docs/development/public-180-verification.md",
-      "sha256": "0ac5ea49bede8b00e8354c12e88ba7994b0517abed3b52a0cda4b383d9f78345"
+      "sha256": "ca35743024c9d0d196fb41a9aa7e62189137e7f4ed69ad011e05b983c3b50add"
     }
   },
   "releaseEvidence": {
     "path": "docs/development/public-180-verification.md",
-    "sha256": "0ac5ea49bede8b00e8354c12e88ba7994b0517abed3b52a0cda4b383d9f78345"
+    "sha256": "ca35743024c9d0d196fb41a9aa7e62189137e7f4ed69ad011e05b983c3b50add"
   }
 }

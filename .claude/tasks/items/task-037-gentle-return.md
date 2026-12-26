@@ -16,14 +16,13 @@ Found on the way and included:
 
 Accepted when a disposable VS Code shows the behavior with a private tmux server, the public package matches the reviewed source and the desktop runs it without losing a chat. Still open until seen in real use: the first restart of the Mac with this version. `~/.terminal-tabs/diag.log` records `recovery connects` for chats that return late.
 
-## State on 25 Dec, 2026, 15:55
+## State on 25 Dec, 2026
 
-Code, tests and texts for 1.8.0 are on branch `feat/gentle-restore`. Not pushed, not built as a package, not installed, not public. All 136 tests passed, and the tests notice each of the 32 rules when it is broken on purpose. Disposable VS Code runs passed for Restore and Continue and for late chats, typing and pasting included.
+Public as [1.8.0](https://github.com/maxtymosh/persistent-terminal-tabs/releases/tag/v1.8.0) and installed on Max's desktop. An independent review found ten weak spots, all fixed. [Evidence](../../../docs/development/public-180-verification.md).
 
-Next, in this order:
+Open until seen in real use:
 
-1. Independent review of the two code commits. The first one was stopped by a usage limit before it reported.
-2. `npm run package`, then `.git/norml/qa/public-180/`: `take.py`, `freeze.py`, `upgrade.py`, `check-install.py`. Native runs on the unpacked package: `.git/norml/qa/gentle-restore/run.py` and `.git/norml/qa/auto-sleep/run.py`. The last step of `late` waits for two woken agents since its last run.
-3. `docs/development/public-180-verification.md`, `gate.py`, PR, Quality, merge, release, `verify-downloads.py`, delivery record.
-4. `max-ptt`: Claude restores reminders on resume. Correct the continue message, the seven days in `lostReminder` and the standard, and say that late chats now connect by themselves.
-5. Personal setup 1.33.0: the draft and its `apply.py` are in `norml-claude-skills/.git/norml/drafts/personal-setup-133/`. Then run the setup on Max's Mac and replace the Terminal Cockpit section in the personal file.
+1. The first restart of the Mac with 1.8.0 loaded. Compare `recovery started`, `recovery connects`, `recovery ended` and the load with the two restarts of the night of 24 Dec.
+2. The idle hours on a busy day. `asleep after` should follow about an hour after the last use, also while the Mac swaps.
+
+`max-ptt` 1.3.0 and 1.4.0 carry the same two findings: reminders survive a restart, and a chat with running background work is unfinished.
