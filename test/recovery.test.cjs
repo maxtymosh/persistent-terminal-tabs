@@ -89,7 +89,7 @@ async function start({live = [], adopted, auto = false, fail = false, closeToDro
     if(name==='vscode')return vscode;
     if(name==='./tmux')return tmux;
     if(name==='./sessions')return {transcriptCwds:()=>new Map(),transcriptCwd:()=>home,transcriptFile:id=>control.files[id]};
-    if(name==='./auto-sleep'){const real=load.call(this,name,...args);return {...real,openWork:file=>control.reading=real.openWork(file)}}
+    if(name==='./auto-sleep'){const real=load.call(this,name,...args);return {...real,openWork:file=>{control.histories=(control.histories??0)+1;return control.reading=real.openWork(file)}}}
     if(name==='./codex-profile')return {...load.call(this,name,...args),probeCodexBindings:async()=>control.bindings};
     if(name==='./codex-history')return {configureCodexHistory(){},refreshCodexThreads:async()=>{},matchCodexScreen(){},cachedCodexThread(){}};
     return load.call(this,name,...args);
@@ -251,6 +251,7 @@ const HOUR = 3600000;
 const history = path.join(home,'chat.jsonl');
 const answered = {type:'assistant',message:{stop_reason:'end_turn',content:[]}};
 const running = id => ({type:'user',toolUseResult:{backgroundTaskId:id}});
+const paused = {type:'system',subtype:'informational',content:'Usage limit reached · set to continue automatically at 3:50pm'};
 const ended = id => ({type:'queue-operation',content:`<task-notification>\n<task-id>${id}</task-id>\n<status>completed</status>`});
 let writes = 0;
 function writeHistory(...rows) {
@@ -333,7 +334,19 @@ test('a chat keeps its place while something it started still runs, or while a s
   writeHistory(running('b1'),answered);
   await after(9*60000,host.poll);
   assert.deepEqual(opened(host),[a],'its agent works');
+  writeHistory(answered,paused);
+  await after(9*60000,host.poll);
+  assert.deepEqual(opened(host),[a],'it paused at its usage limit, and all such chats go on at the same moment');
   writeHistory(running('b1'),ended('b1'),answered);
+  helperWrites();
+  await after(9*60000,async()=>{const now=new Date(Date.now());fs.utimesSync(path.join(helpers,'subagents','agent-1.jsonl'),now,now);await host.poll()});
+  assert.deepEqual(opened(host),[a],'a helper agent without a record of its start still writes');
+  fs.rmSync(helpers,{recursive:true,force:true});
+  Object.assign(chat,{status:{state:'working'}});
+  const read=host.control.histories;
+  await after(9*60000,host.poll);
+  assert.equal(host.control.histories,read,'the long history of a chat at work is not read for this');
+  Object.assign(chat,{status:{state:'idle'}});
   await after(9*60000,host.poll);
   assert.deepEqual(opened(host),[a,b]);
   host.live.push({id:b,status:{state:'unknown'}});
@@ -366,6 +379,21 @@ test('an open question holds up neither the waiting chats nor late ones',async()
     await asking;
     assert.equal(host.terminals.length,before+2,'no means no');
   }
+});
+
+test('a chat keeps its turn when tmux stops answering while the histories are read',async()=>{
+  seed(4,[a,b]);
+  const host=await start({settings:{continueAtOnce:1}});
+  await host.call('restoreAndContinue');
+  host.live.push({id:a,status:{state:'idle'},claudeSessionId:a});
+  writeHistory(answered);
+  let once=true;
+  host.control.files=new Proxy({},{get(){if(once){once=false;host.control.fail=true;void host.control.timers['every 8000']()}return history}});
+  await after(2*60000,host.poll);
+  assert.deepEqual(prompted(host),[a]);
+  host.control.fail=false;
+  await after(3*60000,host.poll);
+  assert.deepEqual(prompted(host),[a,b]);
 });
 
 test('one more chat follows every 20 minutes while the others work for hours',async()=>{
@@ -605,6 +633,14 @@ test('a chat that starts working while others are checked is left alone',async()
   assert.deepEqual(host.killed,[b.slice(0,8)]);
 });
 
+test('one chat that cannot be read does not keep the others awake',async()=>{
+  seed(2,[a,b]);
+  const host=await sleepHost([idleClaude(a),idleClaude(b)]);
+  host.control.files=new Proxy({},{get(_,id){if(id===a)throw Error('unreadable');return history}});
+  await host.sweep();
+  assert.deepEqual(host.killed,[b.slice(0,8)]);
+});
+
 test('a chat that starts a command while others are checked is left alone',async()=>{
   seed(2,[a,b]);
   const chats=[idleClaude(a),idleClaude(b)], host=await sleepHost(chats);
@@ -674,6 +710,8 @@ test('the 12-hour rule for closed chats leaves working and waiting ones alone',a
   for(const [why,prepare] of Object.entries({
     'a command runs':(_,chat)=>{chat.background=true},
     'an agent works':()=>writeHistory(running('b1'),answered),
+    'a helper agent still writes':()=>helperWrites(),
+    'it paused at its usage limit':()=>writeHistory(answered,paused),
     'a reminder is to come':()=>writeHistory(later,answered),
     'Keep Awake':host=>host.call('toggleKeepAwake',a),
     'used during the check':(host,chat)=>{host.control.files=new Proxy({},{get(){chat.activitySec=Date.now()/1000;return history}})},
@@ -805,8 +843,8 @@ test('what the command prints counts at once, but not an unfinished line or an e
   const host=await start({settings:{recoveryCommand:`echo ${a}; printf ${b}; until [ -e '${go}' ]; do sleep 0.05; done; echo`}});
   fs.writeFileSync(output,c+'\n');
   const wait=recover(host);
-  for(let i=0;i<400&&!fs.existsSync(output);i++)await new Promise(r=>later(r,10));
-  while(!fs.readFileSync(output,'utf8').endsWith(b))await new Promise(r=>later(r,10));
+  // A busy computer can need seconds to start a program, so this waits for as long as the whole test may take.
+  while(!fs.existsSync(output)||!fs.readFileSync(output,'utf8').endsWith(b))await new Promise(r=>later(r,10));
   host.control.timers[2000]();
   await new Promise(setImmediate);
   assert.equal(fs.existsSync(path.join(dir,'recovery.lock')),true,'it still runs');
@@ -819,7 +857,7 @@ test('what the command prints counts at once, but not an unfinished line or an e
 });
 
 test('the marks are not lost when tmux is too busy to answer as the command ends',async()=>{
-  const go=path.join(home,'go');
+  const go=path.join(home,'go on');
   fs.rmSync(go,{force:true});
   seed(3,[a,b]);
   const live=[], host=await start({live,settings:{recoveryCommand:`until [ -e '${go}' ]; do sleep 0.05; done; echo ${a}`}});
