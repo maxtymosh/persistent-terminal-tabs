@@ -51,3 +51,7 @@ All five native runs passed on the installed files, although not at the first at
 - Three runs started in that state failed. A new window and a late chat ran out of time. The sleep run counts a chat as idle after three seconds, and one status reading took eleven.
 - One late run missed its assumption that the recovery command, which lasts 18 seconds, was still running when the chat connected. Focus, typed keys and the hidden panel were right in that run too.
 - One sleep run showed a gray dot instead of the moon right after the chat had fallen asleep. This is a small defect that 1.7.0 already had. The stop is sent to tmux without waiting for it, so an overloaded tmux can still list the chat once. The next status poll, eight seconds later by default, shows the moon. Recorded as TASK-039.
+
+## Real use
+
+The computer restarted at 18:00 on 26 Dec, 2026 with 1.8.1 loaded. Of 22 open chats, 9 had finished and slept at once. The other 13 came back by themselves, with at most six at work. The first followed after seven minutes and the last after 50, because the computer was overloaded at first, with a load of 535. It was still running three and a half hours later. Idle chats fell asleep an hour after their last use.
