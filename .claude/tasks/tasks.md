@@ -4,7 +4,7 @@
 
 ## Current repair
 
-- [ ] [P1] [TASK-037] [Bring many chats back gently](items/task-037-gentle-return.md). A few chats continue at a time, late ones connect by themselves, busy computers still let idle chats sleep. Public and installed as 1.8.1. Waits for the first real restart.
+- [x] [P1] [TASK-037] [Bring many chats back gently](items/task-037-gentle-return.md). A few chats continue at a time, late ones connect by themselves, busy computers still let idle chats sleep. Public and installed as 1.8.1. The first real restart and the idle hours after it worked.
 
 - [ ] [P3] [TASK-038] Split groups in VS Code 1.145: a chat opened later gets its own terminal tab instead of joining the split, because VS Code ignores a parent terminal that is already open. Combine Group into Split View puts it right, but also wakes the group's sleeping chats. Evidence in [the 1.8.0 verification](../../docs/development/public-180-verification.md).
 
